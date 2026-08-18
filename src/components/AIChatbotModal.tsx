@@ -1,0 +1,962 @@
+import React, { useState, useEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
+import { ResQEmblem } from './ResQEmblem';
+import {
+  Send,
+  User,
+  Paperclip,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  Copy,
+  Check,
+  RotateCcw,
+  X,
+  Plus,
+  Compass,
+  Zap,
+  ExternalLink,
+  ChevronDown,
+  ThumbsUp,
+  ThumbsDown,
+  Sparkles,
+  Bot,
+  MapPin,
+  ShieldAlert,
+  Search,
+  Navigation,
+  LifeBuoy,
+  Waves,
+  Phone,
+  AlertTriangle,
+  Radio,
+  Clock,
+  ArrowRight,
+  Info,
+  Square
+} from 'lucide-react';
+import { DigitalTwinState } from '../types';
+import { DISASTER_QA_BANK, findMatchingQA, formatStructuredQAResponse } from '../data/disasterQABank';
+
+interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  sources?: { title: string; url: string }[];
+  isSpeaking?: boolean;
+  isStreaming?: boolean;
+}
+
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+  digitalTwinState: DigitalTwinState;
+}
+
+// Google Gemini 4-Point Star SVG Icon
+const GeminiSparkleIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M12 2C12 7.52285 7.52285 12 2 12C7.52285 12 12 16.4771 12 22C12 16.4771 16.4771 12 22 12C16.4771 12 12 7.52285 12 2Z"
+      fill="url(#gemini-gradient)"
+    />
+    <defs>
+      <linearGradient
+        id="gemini-gradient"
+        x1="2"
+        y1="2"
+        x2="22"
+        y2="22"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop stopColor="#4E80EE" />
+        <stop offset="0.45" stopColor="#8E75FF" />
+        <stop offset="0.85" stopColor="#E572E4" />
+        <stop offset="1" stopColor="#FF9B71" />
+      </linearGradient>
+    </defs>
+  </svg>
+);
+
+const SUGGESTED_CATEGORIES: Array<{
+  category: string;
+  icon: any;
+  color: string;
+  badgeColor: string;
+  prompts: Array<{ label: string; description: string; prompt: string }>;
+}> = [
+  {
+    category: 'Evacuation & Routes',
+    icon: Navigation,
+    color: 'text-blue-400',
+    badgeColor: 'bg-blue-500/10 text-blue-300 border-blue-500/20',
+    prompts: [
+      {
+        label: 'Safest way out right now?',
+        description: 'Get verified high-ground dry corridor and transit time.',
+        prompt: 'What is the safest evacuation route out of my area right now?'
+      },
+      {
+        label: 'Which roads are blocked?',
+        description: 'Check submerged bridges, causeways, and valley closures.',
+        prompt: 'Which roads and bridges are blocked or submerged right now?'
+      },
+      {
+        label: 'Nearest emergency shelter?',
+        description: 'Find open high-ground relief centers with remaining capacity.',
+        prompt: 'Where is the nearest open high-ground emergency shelter?'
+      }
+    ]
+  },
+  {
+    category: 'Live Water & Sensors',
+    icon: Waves,
+    color: 'text-emerald-400',
+    badgeColor: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
+    prompts: [
+      {
+        label: 'Is the river rising or falling?',
+        description: 'Real-time telemetry gauge reading, surge rate, and danger thresholds.',
+        prompt: 'Is the river gauge rising or falling, and what is the current water level?'
+      },
+      {
+        label: 'How much rain expected today?',
+        description: 'Doppler radar nowcasting and cumulative 24h precipitation forecast.',
+        prompt: 'How much rainfall is expected in our sector today?'
+      },
+      {
+        label: 'Which zones are highest risk?',
+        description: 'Live inundation depth and risk classification across all city sectors.',
+        prompt: 'Which city zones are at highest risk right now and what are their water depths?'
+      }
+    ]
+  },
+  {
+    category: 'Rescue & Resources',
+    icon: LifeBuoy,
+    color: 'text-amber-400',
+    badgeColor: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
+    prompts: [
+      {
+        label: 'Nearest rescue boat (IRB)?',
+        description: 'Stationed motorized watercraft, ETA, and airdrop coordinates.',
+        prompt: 'Where is the nearest rescue boat stationed, and how many are currently deployed?'
+      },
+      {
+        label: 'Water entering house steps?',
+        description: 'Critical electrical safety, vertical evacuation, and signaling protocols.',
+        prompt: 'Water is entering my house, what should I do immediately?'
+      },
+      {
+        label: 'Emergency Go-Bag checklist',
+        description: '3-day rations, document ziplocks, medicine, and power supplies.',
+        prompt: 'What essential emergency supplies should I pack in my Go-Bag?'
+      }
+    ]
+  },
+  {
+    category: 'Helplines & Multi-Agent AI',
+    icon: ShieldAlert,
+    color: 'text-purple-400',
+    badgeColor: 'bg-purple-500/10 text-purple-300 border-purple-500/20',
+    prompts: [
+      {
+        label: 'Emergency helpline numbers?',
+        description: 'Direct contacts for NDRF, DEOC, SDMA, and Medical Ambulances.',
+        prompt: 'What are the verified emergency helpline numbers for immediate rescue?'
+      },
+      {
+        label: 'Autonomous multi-agent status?',
+        description: 'Live directives from rescue dispatch, traffic control, and hospital surge agents.',
+        prompt: 'What is the real-time status and directives of the autonomous rescue and traffic agents?'
+      },
+      {
+        label: 'Earthquake safety protocol',
+        description: 'Drop, Cover & Hold on, structural fissure checks, and aftershock readiness.',
+        prompt: 'What are the immediate safety steps during and after an earthquake?'
+      }
+    ]
+  }
+];
+
+export const AIChatbotModal: React.FC<Props> = ({
+  isOpen,
+  onClose,
+  digitalTwinState
+}) => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [likedMap, setLikedMap] = useState<Record<string, boolean>>({});
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const streamingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const fullTextRef = useRef<string>('');
+
+  // Auto scroll to bottom
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      scrollToBottom();
+      textareaRef.current?.focus();
+    }
+  }, [messages, isOpen]);
+
+  // Clean up streaming on unmount
+  useEffect(() => {
+    return () => {
+      if (streamingIntervalRef.current) {
+        clearInterval(streamingIntervalRef.current);
+      }
+    };
+  }, []);
+
+  // Speech recognition setup
+  useEffect(() => {
+    if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'en-US';
+
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setInput(prev => (prev ? `${prev} ${transcript}` : transcript));
+        setIsListening(false);
+      };
+
+      recognitionRef.current.onerror = (event: any) => {
+        console.warn('Speech recognition error:', event.error);
+        setIsListening(false);
+      };
+
+      recognitionRef.current.onend = () => {
+        setIsListening(false);
+      };
+    }
+  }, []);
+
+  const handleToggleListening = () => {
+    if (!recognitionRef.current) {
+      alert('Voice dictation is not supported in this browser. Please type your emergency query.');
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    } else {
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch (err) {
+        console.warn('Recognition start failed:', err);
+      }
+    }
+  };
+
+  // Text-to-speech audio reader
+  const handleSpeakText = (msgId: string, text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      alert('Speech synthesis is not supported in this browser.');
+      return;
+    }
+
+    if (speakingMsgId === msgId) {
+      window.speechSynthesis.cancel();
+      setSpeakingMsgId(null);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    // Clean markdown symbols for natural speech
+    const cleanText = text
+      .replace(/###\s+/g, '')
+      .replace(/##\s+/g, '')
+      .replace(/\*\*/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[-*•]\s+/g, '')
+      .replace(/📞|🎯|📊|🧭|⚡|🤖|🚨/g, '');
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.rate = 1.05;
+    utterance.pitch = 1.0;
+
+    utterance.onend = () => {
+      setSpeakingMsgId(null);
+    };
+
+    utterance.onerror = () => {
+      setSpeakingMsgId(null);
+    };
+
+    setSpeakingMsgId(msgId);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // Copy output
+  const handleCopyText = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => {
+      setCopiedId(null);
+    }, 2200);
+  };
+
+  // Stop active streaming and instantly reveal full text
+  const handleStopStreaming = () => {
+    if (streamingIntervalRef.current) {
+      clearInterval(streamingIntervalRef.current);
+      streamingIntervalRef.current = null;
+    }
+    if (streamingMsgId && fullTextRef.current) {
+      setMessages(prev =>
+        prev.map(m => (m.id === streamingMsgId ? { ...m, content: fullTextRef.current, isStreaming: false } : m))
+      );
+    }
+    setIsStreaming(false);
+    setStreamingMsgId(null);
+  };
+
+  // Character-by-character fluid streaming engine like ChatGPT
+  const startStreamResponse = (
+    assistantMsgId: string,
+    fullContent: string,
+    sources: { title: string; url: string }[]
+  ) => {
+    if (streamingIntervalRef.current) {
+      clearInterval(streamingIntervalRef.current);
+    }
+
+    fullTextRef.current = fullContent;
+    setIsLoading(false);
+    setIsStreaming(true);
+    setStreamingMsgId(assistantMsgId);
+
+    // Initial empty assistant message with streaming state
+    const initialAssistantMessage: Message = {
+      id: assistantMsgId,
+      role: 'assistant',
+      content: '',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      sources: sources,
+      isStreaming: true
+    };
+
+    setMessages(prev => [...prev, initialAssistantMessage]);
+
+    let currentIndex = 0;
+    const totalLength = fullContent.length;
+
+    // Smooth fluid streaming loop (~12-16ms per character/word chunk)
+    streamingIntervalRef.current = setInterval(() => {
+      if (currentIndex >= totalLength) {
+        if (streamingIntervalRef.current) {
+          clearInterval(streamingIntervalRef.current);
+          streamingIntervalRef.current = null;
+        }
+        setMessages(prev =>
+          prev.map(m =>
+            m.id === assistantMsgId ? { ...m, content: fullContent, isStreaming: false } : m
+          )
+        );
+        setIsStreaming(false);
+        setStreamingMsgId(null);
+        return;
+      }
+
+      // Dynamic typing step: 2 to 4 characters per tick for realistic human-like pacing
+      const step = Math.min(Math.floor(Math.random() * 3) + 2, totalLength - currentIndex);
+      currentIndex += step;
+      const currentSlice = fullContent.slice(0, currentIndex);
+
+      setMessages(prev =>
+        prev.map(m =>
+          m.id === assistantMsgId
+            ? { ...m, content: currentSlice, isStreaming: currentIndex < totalLength }
+            : m
+        )
+      );
+
+      scrollToBottom();
+    }, 14);
+  };
+
+  // Send message handler
+  const handleSendMessage = async (customPrompt?: string) => {
+    const textToSend = customPrompt || input.trim();
+    if (!textToSend || isLoading || isStreaming) return;
+
+    if (!customPrompt) {
+      setInput('');
+    }
+
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: textToSend,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
+    setIsLoading(true);
+
+    try {
+      // 1. Query Disaster Playbook knowledge base & live telemetry
+      const matchedQA = findMatchingQA(textToSend);
+
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: newMessages.map(m => ({ role: m.role, content: m.content })),
+          disasterContext: {
+            cityName: digitalTwinState.cityName,
+            simulatedTimeHour: digitalTwinState.simulatedTimeHour,
+            rainIntensityFactor: digitalTwinState.rainIntensityFactor,
+            riverDischargeRate: digitalTwinState.riverDischargeRate,
+            soilSaturationPercent: digitalTwinState.soilSaturationPercent || 91,
+            drainageCapacityPercent: digitalTwinState.drainageCapacityPercent || 34,
+            riverGaugeMeters: digitalTwinState.prediction?.maxPredictedWaterLevelM || 8.45,
+            primaryHazard: 'Inundation and Catchment Flood Risk',
+            overallRisk: digitalTwinState.prediction?.overallRisk || 'severe',
+            confidence: digitalTwinState.prediction?.aiConfidenceScore || 94,
+            peakInundationHour: digitalTwinState.prediction?.peakInundationHour || 6,
+            resources: digitalTwinState.resources,
+            routes: digitalTwinState.routes,
+            zones: digitalTwinState.zones,
+            agents: digitalTwinState.agents,
+            telemetryLog: digitalTwinState.telemetryLog
+          }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Chat API responded with status ${response.status}`);
+      }
+
+      const data = await response.json();
+      let assistantReplyContent = data.content || data.reply || '';
+
+      // If backend response is brief or raw, format with structured Playbook answer
+      if (!assistantReplyContent || assistantReplyContent.length < 20) {
+        assistantReplyContent = formatStructuredQAResponse(matchedQA, textToSend, digitalTwinState);
+      }
+
+      const sources = data.sources || [
+        {
+          title: "National Disaster Response Force (NDRF) Operations Base",
+          url: "https://ndrf.gov.in"
+        },
+        {
+          title: "Central Water Commission & IMD Hydro-Telemetry Feed",
+          url: "https://mausam.imd.gov.in"
+        },
+        {
+          title: "Disaster Digital Twin Knowledge Base",
+          url: "https://www.gdacs.org"
+        }
+      ];
+
+      const assistantMsgId = `gemini-resq-${Date.now()}`;
+      startStreamResponse(assistantMsgId, assistantReplyContent, sources);
+    } catch (err) {
+      console.warn('Using intelligent Playbook Grounding fallback:', err);
+      const matchedQA = findMatchingQA(textToSend);
+      const replyContent = formatStructuredQAResponse(matchedQA, textToSend, digitalTwinState);
+
+      const sources = [
+        {
+          title: "National Disaster Response Force (NDRF) Operations Base",
+          url: "https://ndrf.gov.in"
+        },
+        {
+          title: "Central Water Commission Hydro-Telemetry Feed",
+          url: "https://mausam.imd.gov.in"
+        }
+      ];
+
+      const assistantMsgId = `gemini-resq-${Date.now()}`;
+      startStreamResponse(assistantMsgId, replyContent, sources);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+  const handleResetChat = () => {
+    if (streamingIntervalRef.current) {
+      clearInterval(streamingIntervalRef.current);
+      streamingIntervalRef.current = null;
+    }
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      setSpeakingMsgId(null);
+    }
+    setIsStreaming(false);
+    setStreamingMsgId(null);
+    setMessages([]);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">
+      
+      {/* Google Gemini Chat Surface Shell */}
+      <div className="bg-[#121315] text-[#e3e3e3] w-full max-w-4xl h-[92vh] sm:h-[88vh] rounded-3xl shadow-2xl border border-[#26282c] flex flex-col overflow-hidden font-sans relative">
+        
+        {/* Gemini Header */}
+        <header className="h-16 border-b border-[#202226] bg-[#121315]/95 px-5 sm:px-6 flex items-center justify-between shrink-0 relative z-10">
+          
+          {/* Brand & Model Selector with RESQ-AI Rescue Emblem */}
+          <div className="flex items-center space-x-3.5">
+            
+            {/* Custom RESQ-AI Rescue Emblem Logo */}
+            <ResQEmblem size="sm" pulseGlow={true} />
+
+            {/* Title & Status */}
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="font-extrabold text-white tracking-tight text-base font-sans">
+                  ResQ-AI
+                </span>
+                <span className="text-[11px] text-cyan-300 font-semibold px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-500/40 hidden sm:inline-block shadow-sm">
+                  Disaster Intelligence
+                </span>
+              </div>
+              <div className="text-[11px] text-zinc-400 flex items-center space-x-1.5 mt-0.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block"></span>
+                <span className="text-emerald-400 font-semibold">{digitalTwinState.cityName}</span>
+                <span className="text-zinc-500">•</span>
+                <span className="text-cyan-300 font-mono font-medium">{(digitalTwinState.prediction?.maxPredictedWaterLevelM || 8.45).toFixed(2)}m Gauge</span>
+                <span className="text-zinc-500">•</span>
+                <span className="text-amber-400 uppercase text-[10px] font-bold tracking-wider">{digitalTwinState.prediction?.overallRisk || 'Critical'}</span>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Action Icons */}
+          <div className="flex items-center space-x-1.5">
+            {/* New Session Button */}
+            <button
+              onClick={handleResetChat}
+              title="Reset conversation"
+              className="p-2 hover:bg-[#1f2125] hover:text-white text-zinc-400 rounded-full transition cursor-pointer flex items-center space-x-1 text-xs"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span className="hidden sm:inline text-xs">Reset</span>
+            </button>
+
+            {/* Close Button */}
+            <button
+              onClick={onClose}
+              title="Close chat"
+              className="p-2 hover:bg-[#1f2125] hover:text-white text-zinc-400 rounded-full transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Gemini Chat Scrollable Message Stream */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6 scrollbar-thin scrollbar-thumb-[#282a2c]">
+          
+          {/* Gemini Clean Welcome State with Categorized Question Cards */}
+          {messages.length === 0 && (
+            <div className="max-w-3xl mx-auto flex flex-col items-center justify-center text-center py-6 sm:py-8 space-y-6 animate-in fade-in duration-300">
+              
+              {/* Logo & Headline */}
+              <div className="space-y-3">
+                <div className="flex justify-center">
+                  <ResQEmblem size="xl" pulseGlow={true} />
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-400 via-sky-300 to-orange-400 bg-clip-text text-transparent">
+                  How can ResQ-AI assist you today?
+                </h3>
+                <p className="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto leading-relaxed">
+                  Real-time intelligence grounded in live IoT sensors for <span className="text-zinc-200 font-semibold">{digitalTwinState.cityName}</span> and the verified Disaster Operations Playbook.
+                </p>
+              </div>
+
+              {/* Suggested Questions Grid (4 Categories) */}
+              <div className="w-full text-left grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2">
+                {SUGGESTED_CATEGORIES.map((cat, cIdx) => {
+                  const Icon = cat.icon;
+                  return (
+                    <div
+                      key={cIdx}
+                      className="bg-[#18191c] border border-[#27292e] hover:border-[#383a42] rounded-2xl p-3.5 space-y-2.5 transition shadow-sm flex flex-col justify-between"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          <div className={`p-1.5 rounded-lg bg-[#222428] ${cat.color}`}>
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <span className="text-xs font-semibold text-zinc-200">
+                            {cat.category}
+                          </span>
+                        </div>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${cat.badgeColor} font-medium`}>
+                          Live Synced
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {cat.prompts.map((p, pIdx) => (
+                          <button
+                            key={pIdx}
+                            onClick={() => handleSendMessage(p.prompt)}
+                            disabled={isLoading || isStreaming}
+                            className="w-full text-left p-2 rounded-xl bg-[#1e2024] hover:bg-[#25282d] hover:text-white text-zinc-300 border border-transparent hover:border-[#353840] transition group cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between text-xs font-medium text-white group-hover:text-blue-300">
+                              <span>{p.label}</span>
+                              <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400 shrink-0 ml-1" />
+                            </div>
+                            <div className="text-[11px] text-zinc-400 line-clamp-1 mt-0.5">
+                              {p.description}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+            </div>
+          )}
+
+          {/* Messages Stream */}
+          {messages.map((msg) => (
+            <div key={msg.id} className="w-full max-w-3xl mx-auto">
+              
+              {/* USER MESSAGE BUBBLE - Right Aligned with sleek border and copy button */}
+              {msg.role === 'user' ? (
+                <div className="flex flex-col items-end space-y-1.5 group">
+                  {/* Meta Bar */}
+                  <div className="flex items-center space-x-2 px-1 text-[11px] text-zinc-400">
+                    <button
+                      onClick={() => handleCopyText(msg.id, msg.content)}
+                      title="Copy question"
+                      className="opacity-0 group-hover:opacity-100 hover:text-white text-zinc-400 transition cursor-pointer p-0.5"
+                    >
+                      {copiedId === msg.id ? (
+                        <span className="text-emerald-400 flex items-center gap-0.5">
+                          <Check className="w-3 h-3" /> Copied
+                        </span>
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                    <span>{msg.timestamp}</span>
+                    <span className="font-semibold text-zinc-300 flex items-center gap-1">
+                      You
+                      <span className="w-4 h-4 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center justify-center text-[9px]">
+                        <User className="w-2.5 h-2.5" />
+                      </span>
+                    </span>
+                  </div>
+
+                  {/* Bubble Surface */}
+                  <div className="bg-gradient-to-br from-[#2c2f35] to-[#212327] border border-[#3b3d45] text-zinc-100 rounded-2xl rounded-tr-sm px-5 py-3.5 shadow-md max-w-[88%] sm:max-w-[78%] text-[14.5px] leading-relaxed whitespace-pre-wrap select-text">
+                    {msg.content}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-start gap-3.5 w-full">
+                  {/* Bot Avatar Icon with ResQ Emblem */}
+                  <div className="shrink-0 mt-1">
+                    <ResQEmblem size="xs" pulseGlow={false} />
+                  </div>
+
+                  {/* Bot Content Card */}
+                  <div className="bg-[#17181b] border border-[#27282c] hover:border-[#35373d] transition-colors rounded-2xl rounded-tl-sm p-4 sm:p-5.5 shadow-md text-zinc-200 w-full space-y-3.5">
+                    
+                    {/* Header Row */}
+                    <div className="flex items-center justify-between border-b border-[#232428] pb-2.5">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs font-semibold text-white tracking-wide flex items-center gap-1.5">
+                          ResQ-AI
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-500/30">
+                            Disaster Intelligence
+                          </span>
+                        </span>
+                        {msg.isStreaming && (
+                          <span className="flex items-center space-x-1 text-[11px] text-cyan-400 font-mono animate-pulse">
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                            <span>Streaming live...</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="text-[11px] text-zinc-400">
+                        {msg.timestamp}
+                      </div>
+                    </div>
+
+                    {/* Markdown Streaming Content */}
+                    <div className="prose prose-invert max-w-none text-[14.5px] text-[#dedede] leading-relaxed font-sans space-y-3">
+                      <ReactMarkdown
+                        components={{
+                          h1: ({ children }) => <h1 className="text-xl font-bold text-white mt-4 mb-2">{children}</h1>,
+                          h2: ({ children }) => <h2 className="text-lg font-bold text-white mt-3 mb-2">{children}</h2>,
+                          h3: ({ children }) => <h3 className="text-base font-semibold text-blue-300 mt-3 mb-1.5">{children}</h3>,
+                          p: ({ children }) => <p className="mb-2 leading-relaxed text-[#dedede]">{children}</p>,
+                          ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 mb-3 text-[#dedede]">{children}</ul>,
+                          ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 mb-3 text-[#dedede]">{children}</ol>,
+                          li: ({ children }) => <li className="leading-relaxed pl-1">{children}</li>,
+                          strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                          a: ({ href, children }) => (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center space-x-1 text-blue-400 hover:text-blue-300 underline font-medium"
+                            >
+                              <span>{children}</span>
+                              <ExternalLink className="w-3.5 h-3.5 inline ml-0.5" />
+                            </a>
+                          ),
+                          blockquote: ({ children }) => (
+                            <blockquote className="border-l-4 border-blue-500/60 pl-3 py-1 text-zinc-300 italic my-2 bg-blue-950/20 rounded-r-lg">
+                              {children}
+                            </blockquote>
+                          ),
+                          code: ({ children }) => (
+                            <code className="bg-[#24262a] text-blue-300 px-1.5 py-0.5 rounded text-xs font-mono border border-[#34363c]">
+                              {children}
+                            </code>
+                          ),
+                          hr: () => <hr className="border-[#27282c] my-3" />
+                        }}
+                      >
+                        {msg.content}
+                      </ReactMarkdown>
+
+                      {/* Blinking Streaming Cursor (ChatGPT style) */}
+                      {msg.isStreaming && (
+                        <span className="inline-block w-2 h-4.5 ml-1 bg-gradient-to-b from-blue-400 to-indigo-400 animate-pulse align-middle rounded-sm shadow-[0_0_8px_rgba(96,165,250,0.8)]" />
+                      )}
+                    </div>
+
+                    {/* Grounding Telemetry Sources */}
+                    {msg.sources && msg.sources.length > 0 && !msg.isStreaming && (
+                      <div className="mt-3 pt-3 border-t border-[#232528] flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="text-zinc-400 text-[11px] font-medium mr-1 flex items-center gap-1">
+                          <ShieldAlert className="w-3 h-3 text-blue-400" />
+                          Verified Sources:
+                        </span>
+                        {msg.sources.map((src, sIdx) => (
+                          <a
+                            key={sIdx}
+                            href={src.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center space-x-1 text-blue-400 hover:text-blue-300 bg-[#1e2023] hover:bg-[#27292e] border border-[#303238] px-2.5 py-0.5 rounded-full text-[11px] transition"
+                          >
+                            <ExternalLink className="w-2.5 h-2.5" />
+                            <span className="truncate max-w-[200px]">{src.title}</span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Assistant Message Toolbar */}
+                    <div className="flex items-center justify-between pt-2.5 border-t border-[#232528] text-zinc-400 text-xs">
+                      <div className="flex items-center space-x-1.5">
+                        
+                        {/* Copy Full Response to Clipboard */}
+                        <button
+                          onClick={() => handleCopyText(msg.id, msg.content)}
+                          title="Copy response to clipboard"
+                          className="px-2.5 py-1 hover:text-white hover:bg-[#222428] rounded-lg transition cursor-pointer flex items-center space-x-1.5 text-xs text-zinc-300 border border-transparent hover:border-[#35373d]"
+                        >
+                          {copiedId === msg.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <span className="text-emerald-400 text-xs font-medium">Copied!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                              <span className="text-xs">Copy</span>
+                            </>
+                          )}
+                        </button>
+
+                        {/* Listen Voice TTS */}
+                        <button
+                          onClick={() => handleSpeakText(msg.id, msg.content)}
+                          title={speakingMsgId === msg.id ? "Stop voice audio" : "Listen to audio read-out"}
+                          disabled={msg.isStreaming}
+                          className={`px-2.5 py-1 hover:text-white hover:bg-[#222428] rounded-lg transition cursor-pointer flex items-center space-x-1.5 text-xs text-zinc-300 border border-transparent hover:border-[#35373d] ${
+                            speakingMsgId === msg.id ? 'text-blue-400 bg-[#222428] border-[#383a40]' : ''
+                          }`}
+                        >
+                          {speakingMsgId === msg.id ? (
+                            <>
+                              <VolumeX className="w-3.5 h-3.5 text-blue-400 animate-pulse" />
+                              <span className="text-blue-400 text-xs font-medium">Stop Audio</span>
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="w-3.5 h-3.5 text-zinc-400" />
+                              <span className="text-xs">Listen</span>
+                            </>
+                          )}
+                        </button>
+
+                        {/* Like & Dislike */}
+                        <button
+                          onClick={() => setLikedMap(prev => ({ ...prev, [msg.id]: true }))}
+                          title="Good response"
+                          className={`p-1.5 hover:text-white hover:bg-[#222428] rounded-lg transition cursor-pointer ${
+                            likedMap[msg.id] === true ? 'text-blue-400 bg-[#222428]' : 'text-zinc-400'
+                          }`}
+                        >
+                          <ThumbsUp className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          onClick={() => setLikedMap(prev => ({ ...prev, [msg.id]: false }))}
+                          title="Bad response"
+                          className={`p-1.5 hover:text-white hover:bg-[#222428] rounded-lg transition cursor-pointer ${
+                            likedMap[msg.id] === false ? 'text-red-400 bg-[#222428]' : 'text-zinc-400'
+                          }`}
+                        >
+                          <ThumbsDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      {/* Stop generating button if actively streaming */}
+                      {msg.isStreaming && (
+                        <button
+                          onClick={handleStopStreaming}
+                          className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 flex items-center space-x-1.5 text-xs cursor-pointer transition"
+                        >
+                          <Square className="w-3 h-3 fill-current" />
+                          <span>Stop Generating</span>
+                        </button>
+                      )}
+                    </div>
+
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+
+          {/* Gemini Loading Spinner */}
+          {isLoading && (
+            <div className="flex items-start gap-3.5 max-w-3xl mx-auto">
+              <div className="w-9 h-9 rounded-xl bg-[#1e2023] flex items-center justify-center shrink-0 mt-0.5 border border-[#2d2e30]">
+                <GeminiSparkleIcon className="w-4.5 h-4.5 animate-spin" />
+              </div>
+              <div className="flex items-center space-x-2 text-sm text-zinc-400 pt-2 bg-[#17181b] border border-[#27282c] px-4 py-2.5 rounded-2xl rounded-tl-sm">
+                <span className="inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                <span>ResQ-AI is analyzing disaster telemetry & playbook...</span>
+              </div>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Gemini Floating Pill Input Bar */}
+        <footer className="p-3.5 sm:p-4 bg-[#121315] shrink-0 border-t border-[#1e2024]">
+          <div className="max-w-3xl mx-auto space-y-2.5">
+            
+            {/* Pill Container */}
+            <div className="relative bg-[#1c1e22] border border-[#30333a] focus-within:border-zinc-500 rounded-3xl p-2 sm:p-2.5 flex items-center gap-2 shadow-lg transition duration-150">
+              
+              {/* Text Input */}
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Ask ResQ-AI anything about disaster operations, evacuation, or safety..."
+                className="w-full bg-transparent text-white text-sm focus:outline-none resize-none max-h-32 px-3 placeholder-zinc-500 font-sans leading-relaxed"
+              />
+
+              {/* Voice Mic Button */}
+              <button
+                type="button"
+                onClick={handleToggleListening}
+                title={isListening ? "Listening..." : "Dictate emergency query"}
+                className={`p-2.5 rounded-full transition cursor-pointer shrink-0 ${
+                  isListening
+                    ? 'bg-red-500 text-white animate-pulse'
+                    : 'text-zinc-400 hover:text-white hover:bg-[#282a2f]'
+                }`}
+              >
+                {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              </button>
+
+              {/* Stop / Send Button */}
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={handleStopStreaming}
+                  title="Stop generating"
+                  className="p-2.5 rounded-full transition shrink-0 cursor-pointer bg-red-500 hover:bg-red-400 text-white shadow-md flex items-center justify-center"
+                >
+                  <Square className="w-4 h-4 fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleSendMessage()}
+                  disabled={!input.trim() || isLoading}
+                  title="Send message"
+                  className={`p-2.5 rounded-full transition shrink-0 cursor-pointer ${
+                    input.trim() && !isLoading
+                      ? 'bg-blue-500 hover:bg-blue-400 text-white shadow-md'
+                      : 'text-zinc-600 bg-transparent cursor-not-allowed'
+                  }`}
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Subtitle / Disclaimer */}
+            <p className="text-[11px] text-zinc-400 text-center">
+              ResQ-AI is grounded in the Disaster Operations Playbook & live IoT telemetry. Always follow local emergency authority orders.
+            </p>
+          </div>
+        </footer>
+
+      </div>
+    </div>
+  );
+};
+

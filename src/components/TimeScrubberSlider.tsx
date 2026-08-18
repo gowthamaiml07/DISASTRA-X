@@ -1,0 +1,328 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { DigitalTwinState, CityZone } from '../types';
+import { Play, Pause, RotateCcw, FastForward, Rewind, Clock, Sliders, Waves, AlertTriangle, ShieldCheck, Sparkles } from 'lucide-react';
+
+interface Props {
+  state: DigitalTwinState;
+  onStateChange: (newState: DigitalTwinState) => void;
+}
+
+export const TimeScrubberSlider: React.FC<Props> = ({ state, onStateChange }) => {
+  // Scrubber range: 0 to 48 (Hour 24 represents T=0 / NOW)
+  const [currentHourIndex, setCurrentHourIndex] = useState<number>(24);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1); // 1x, 2x, 4x
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const hourOffset = currentHourIndex - 24; // -24 to +24
+
+  // Formatted timestamp calculation based on current hourOffset
+  const timeDisplay = useMemo(() => {
+    const now = new Date();
+    const scrubbedTime = new Date(now.getTime() + hourOffset * 3600 * 1000);
+    const timeStr = scrubbedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dayStr = hourOffset < 0 ? 'Yesterday' : hourOffset > 12 ? 'Tomorrow' : 'Today';
+
+    if (hourOffset === 0) {
+      return { label: `NOW (${timeStr})`, badge: 'PRESENT TELEMETRY', offsetStr: 'T=0h' };
+    } else if (hourOffset < 0) {
+      return { label: `${dayStr}, ${timeStr}`, badge: 'HISTORICAL OBSERVED', offsetStr: `T${hourOffset}h` };
+    } else {
+      return { label: `${dayStr}, ${timeStr}`, badge: 'AI FORECASTED PROGRESSION', offsetStr: `T+${hourOffset}h` };
+    }
+  }, [hourOffset]);
+
+  // Compute hydrograph depth for a zone at any given hourOffset (-24 to +24)
+  const calculateZoneDepthAtHour = (zone: CityZone, offset: number): number => {
+    const rainMultiplier = state.rainIntensityFactor || 1.5;
+    const baseCurrent = zone.currentWaterDepthMeters;
+    const basePredicted = zone.predictedWaterDepth24h * Math.min(1.6, Math.max(0.8, rainMultiplier * 0.75));
+
+    if (offset <= 0) {
+      // Historical curve building up to current observed depth
+      const pastRatio = Math.max(0.05, Math.pow((offset + 24) / 24, 1.4));
+      return Number((Math.max(0.05, baseCurrent * (0.15 + 0.85 * pastRatio))).toFixed(2));
+    } else {
+      // Future hydrograph: cresting around T+8h, then receding
+      const peakOffset = 8;
+      if (offset <= peakOffset) {
+        const progress = offset / peakOffset;
+        const depth = baseCurrent + (basePredicted - baseCurrent) * Math.sin((progress * Math.PI) / 2);
+        return Number(Math.max(0.1, depth).toFixed(2));
+      } else {
+        const decayProgress = (offset - peakOffset) / (24 - peakOffset);
+        const depth = basePredicted - (basePredicted - baseCurrent * 0.6) * Math.sin((decayProgress * Math.PI) / 2);
+        return Number(Math.max(0.1, depth).toFixed(2));
+      }
+    }
+  };
+
+  // Update digital twin zones when currentHourIndex changes
+  const applyHourScrub = (hourIdx: number) => {
+    const offset = hourIdx - 24;
+    const updatedZones = state.zones.map((zone) => {
+      const depth = calculateZoneDepthAtHour(zone, offset);
+
+      let riskLevel: 'critical' | 'severe' | 'moderate' | 'low' = 'low';
+      if (depth >= 2.0) riskLevel = 'critical';
+      else if (depth >= 1.0) riskLevel = 'severe';
+      else if (depth >= 0.3) riskLevel = 'moderate';
+
+      let status: 'safe' | 'at_risk' | 'inundated' | 'evacuating' = 'safe';
+      if (depth >= 1.5) status = 'inundated';
+      else if (depth >= 0.8) status = 'evacuating';
+      else if (depth >= 0.3) status = 'at_risk';
+
+      return {
+        ...zone,
+        currentWaterDepthMeters: depth,
+        riskLevel,
+        status
+      };
+    });
+
+    onStateChange({
+      ...state,
+      simulatedTimeHour: hourIdx,
+      zones: updatedZones
+    });
+  };
+
+  const handleSliderChange = (newHourIdx: number) => {
+    setCurrentHourIndex(newHourIdx);
+    applyHourScrub(newHourIdx);
+  };
+
+  // Auto Playback logic
+  useEffect(() => {
+    if (isPlaying) {
+      const intervalMs = Math.round(1000 / playbackSpeed);
+      intervalRef.current = setInterval(() => {
+        setCurrentHourIndex((prev) => {
+          if (prev >= 48) {
+            setIsPlaying(false);
+            return 48;
+          }
+          const next = prev + 1;
+          applyHourScrub(next);
+          return next;
+        });
+      }, intervalMs);
+    } else {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    }
+
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [isPlaying, playbackSpeed, state.zones]);
+
+  // Quick Jump Presets
+  const jumpToTime = (hourIdx: number) => {
+    setIsPlaying(false);
+    setCurrentHourIndex(hourIdx);
+    applyHourScrub(hourIdx);
+  };
+
+  // Summary Metrics across current scrubbed hour
+  const avgDepth = useMemo(() => {
+    if (!state.zones.length) return 0;
+    const sum = state.zones.reduce((s, z) => s + z.currentWaterDepthMeters, 0);
+    return Number((sum / state.zones.length).toFixed(2));
+  }, [state.zones]);
+
+  const inundatedCount = useMemo(() => {
+    return state.zones.filter(z => z.currentWaterDepthMeters >= 1.0).length;
+  }, [state.zones]);
+
+  return (
+    <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border border-slate-800 p-4 sm:p-5 rounded-2xl shadow-2xl space-y-4 font-mono">
+      {/* Control Header & Live Readout */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="flex items-center space-x-3">
+          <div className="p-2.5 bg-gradient-to-br from-cyan-950 to-blue-950 border border-cyan-800 rounded-xl shadow-inner">
+            <Clock className="w-5 h-5 text-cyan-400 animate-spin-slow" />
+          </div>
+          <div>
+            <div className="flex items-center space-x-2">
+              <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                hourOffset === 0
+                  ? 'bg-cyan-950 text-cyan-300 border-cyan-700'
+                  : hourOffset > 0
+                  ? 'bg-rose-950 text-rose-300 border-rose-700'
+                  : 'bg-slate-800 text-slate-300 border-slate-700'
+              }`}>
+                {timeDisplay.badge}
+              </span>
+              <span className="text-cyan-400 font-extrabold text-xs">{timeDisplay.offsetStr}</span>
+            </div>
+            <h3 className="text-base font-black text-white mt-0.5 flex items-center space-x-2">
+              <span>48-Hour Flood Progression Time Scrubber</span>
+            </h3>
+          </div>
+        </div>
+
+        {/* Live Scrubber Telemetry Summary Pills */}
+        <div className="flex items-center space-x-3 text-xs bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 self-start md:self-auto">
+          <div>
+            <span className="text-slate-500 text-[10px] block font-bold">SCRUBBED TIMESTAMP</span>
+            <span className="text-white font-bold">{timeDisplay.label}</span>
+          </div>
+          <div className="h-6 w-px bg-slate-800" />
+          <div>
+            <span className="text-slate-500 text-[10px] block font-bold">AVG DEPTH</span>
+            <span className="text-cyan-400 font-bold">{avgDepth}m</span>
+          </div>
+          <div className="h-6 w-px bg-slate-800" />
+          <div>
+            <span className="text-slate-500 text-[10px] block font-bold">INUNDATED ZONES</span>
+            <span className={inundatedCount > 0 ? 'text-red-400 font-bold' : 'text-emerald-400 font-bold'}>
+              {inundatedCount} / {state.zones.length}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Interactive Slider Track */}
+      <div className="space-y-2 relative bg-slate-950 p-4 rounded-xl border border-slate-800/90 shadow-inner">
+        {/* Scrubber Range Input */}
+        <div className="relative flex items-center">
+          <input
+            type="range"
+            min="0"
+            max="48"
+            step="1"
+            value={currentHourIndex}
+            onChange={(e) => handleSliderChange(Number(e.target.value))}
+            className="w-full h-3 bg-slate-900 rounded-lg appearance-none cursor-pointer accent-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+          />
+        </div>
+
+        {/* Timeline Ticks & Labels */}
+        <div className="flex justify-between items-center text-[10px] text-slate-400 pt-1 font-mono">
+          <button
+            onClick={() => jumpToTime(0)}
+            className={`hover:text-cyan-300 cursor-pointer transition ${currentHourIndex === 0 ? 'text-cyan-400 font-bold underline' : ''}`}
+          >
+            T-24h (Start)
+          </button>
+          <button
+            onClick={() => jumpToTime(12)}
+            className={`hover:text-cyan-300 cursor-pointer transition ${currentHourIndex === 12 ? 'text-cyan-400 font-bold underline' : ''}`}
+          >
+            T-12h
+          </button>
+          <button
+            onClick={() => jumpToTime(24)}
+            className={`px-2 py-0.5 rounded font-extrabold cursor-pointer border transition ${
+              currentHourIndex === 24
+                ? 'bg-cyan-500 text-slate-950 border-cyan-400 ring-2 ring-cyan-400/40'
+                : 'bg-slate-900 text-cyan-400 border-cyan-800 hover:bg-slate-800'
+            }`}
+          >
+            NOW (T=0)
+          </button>
+          <button
+            onClick={() => jumpToTime(32)}
+            className={`hover:text-rose-300 cursor-pointer transition ${
+              currentHourIndex === 32 ? 'text-rose-400 font-bold underline' : 'text-amber-400/80'
+            }`}
+          >
+            T+8h (Peak Crest)
+          </button>
+          <button
+            onClick={() => jumpToTime(36)}
+            className={`hover:text-cyan-300 cursor-pointer transition ${currentHourIndex === 36 ? 'text-cyan-400 font-bold underline' : ''}`}
+          >
+            T+12h
+          </button>
+          <button
+            onClick={() => jumpToTime(48)}
+            className={`hover:text-cyan-300 cursor-pointer transition ${currentHourIndex === 48 ? 'text-cyan-400 font-bold underline' : ''}`}
+          >
+            T+24h (End)
+          </button>
+        </div>
+      </div>
+
+      {/* Playback Controls & Speed Controls */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs pt-1">
+        {/* Playback Action Buttons */}
+        <div className="flex items-center space-x-2">
+          {/* Step Back (-2h) */}
+          <button
+            onClick={() => handleSliderChange(Math.max(0, currentHourIndex - 2))}
+            className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            title="Step Back 2 Hours"
+          >
+            <Rewind className="w-4 h-4" />
+          </button>
+
+          {/* Main Play / Pause Button */}
+          <button
+            onClick={() => setIsPlaying(!isPlaying)}
+            className={`px-4 py-2 rounded-xl font-extrabold flex items-center space-x-2 shadow-lg cursor-pointer transition ${
+              isPlaying
+                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-cyan-900/40'
+            }`}
+          >
+            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+            <span>{isPlaying ? 'Pause Playback' : 'Play 48H Simulation'}</span>
+          </button>
+
+          {/* Step Forward (+2h) */}
+          <button
+            onClick={() => handleSliderChange(Math.min(48, currentHourIndex + 2))}
+            className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            title="Step Forward 2 Hours"
+          >
+            <FastForward className="w-4 h-4" />
+          </button>
+
+          {/* Reset to NOW (Hour 24) */}
+          <button
+            onClick={() => jumpToTime(24)}
+            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-cyan-300 hover:border-slate-700 flex items-center space-x-1 transition cursor-pointer"
+            title="Reset to Present (NOW)"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset (NOW)</span>
+          </button>
+        </div>
+
+        {/* Speed Selection Dropdown (1x, 2x, 5x) */}
+        <div className="flex items-center space-x-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-[11px]">
+          <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="text-slate-400 font-bold">Playback Speed:</span>
+          <select
+            value={playbackSpeed}
+            onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
+            className="bg-slate-900 text-cyan-300 font-extrabold px-2 py-1 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-400 cursor-pointer text-xs"
+          >
+            <option value={1} className="bg-slate-900 text-white font-mono">1x (Normal Speed)</option>
+            <option value={2} className="bg-slate-900 text-white font-mono">2x (Fast Speed)</option>
+            <option value={5} className="bg-slate-900 text-white font-mono">5x (Ultra Speed)</option>
+          </select>
+
+          {/* Speed Quick-Toggle Pills */}
+          <div className="hidden sm:flex items-center space-x-1 ml-1 border-l border-slate-800 pl-2">
+            {[1, 2, 5].map((spd) => (
+              <button
+                key={spd}
+                onClick={() => setPlaybackSpeed(spd)}
+                className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer text-[10px] ${
+                  playbackSpeed === spd
+                    ? 'bg-cyan-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {spd}x
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

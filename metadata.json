@@ -1,0 +1,6 @@
+{
+  "name": "DISASTRA-X - Disaster Digital Twin & Predictive Intelligence",
+  "description": "AI-Powered City Flooding Digital Twin (CFDT) with CNN/U-Net & LSTM flood forecasting, Multi-Agent AI coordination, Automated Disaster SMS Notification Orchestrator, Explainable AI (XAI), optimized evacuation routes, and resource allocation.",
+  "requestFramePermissions": ["geolocation", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
