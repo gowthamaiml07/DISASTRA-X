@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { ResQEmblem } from './ResQEmblem';
+import { ChatDisasterVisualizer, VisualizerTab } from './ChatDisasterVisualizer';
+import { copyToClipboard } from '../utils/clipboard';
 import {
   Send,
   User,
@@ -18,6 +20,7 @@ import {
   Zap,
   ExternalLink,
   ChevronDown,
+  ChevronUp,
   ThumbsUp,
   ThumbsDown,
   Sparkles,
@@ -34,7 +37,12 @@ import {
   Clock,
   ArrowRight,
   Info,
-  Square
+  Square,
+  BarChart3,
+  TrendingUp,
+  Activity,
+  Layers,
+  Droplets
 } from 'lucide-react';
 import { DigitalTwinState } from '../types';
 import { DISASTER_QA_BANK, findMatchingQA, formatStructuredQAResponse } from '../data/disasterQABank';
@@ -47,12 +55,92 @@ interface Message {
   sources?: { title: string; url: string }[];
   isSpeaking?: boolean;
   isStreaming?: boolean;
+  visualTab?: VisualizerTab | null;
+  showVisualAttachment?: boolean;
 }
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   digitalTwinState: DigitalTwinState;
+}
+
+// Function to auto-detect appropriate chart / visual representation from text
+export function detectDisasterVisualTab(text: string): VisualizerTab | null {
+  const lower = (text || '').toLowerCase();
+  if (
+    lower.includes('bar') ||
+    lower.includes('depth') ||
+    lower.includes('zone') ||
+    lower.includes('submerg') ||
+    lower.includes('inundat') ||
+    lower.includes('which zones') ||
+    lower.includes('highest risk right now') ||
+    lower.includes('water depths') ||
+    lower.includes('water entering')
+  ) {
+    return 'depth_bars';
+  }
+  if (
+    lower.includes('surge') ||
+    lower.includes('forecast') ||
+    lower.includes('rain') ||
+    lower.includes('graph') ||
+    lower.includes('hydro') ||
+    lower.includes('river rising') ||
+    lower.includes('river gauge') ||
+    lower.includes('trend') ||
+    lower.includes('how much rain')
+  ) {
+    return 'surge_forecast';
+  }
+  if (
+    lower.includes('boat') ||
+    lower.includes('shelter') ||
+    lower.includes('ndrf') ||
+    lower.includes('ambulance') ||
+    lower.includes('resource') ||
+    lower.includes('rescue team') ||
+    lower.includes('irb') ||
+    lower.includes('beds') ||
+    lower.includes('capacity')
+  ) {
+    return 'resources';
+  }
+  if (
+    lower.includes('route') ||
+    lower.includes('evacuat') ||
+    lower.includes('road') ||
+    lower.includes('bridge') ||
+    lower.includes('traffic') ||
+    lower.includes('safest way') ||
+    lower.includes('way out')
+  ) {
+    return 'routes';
+  }
+  if (
+    lower.includes('danger') ||
+    lower.includes('risk meter') ||
+    lower.includes('action meter') ||
+    lower.includes('severity') ||
+    lower.includes('helpline') ||
+    lower.includes('go-bag') ||
+    lower.includes('what should i do') ||
+    lower.includes('safe to stay')
+  ) {
+    return 'citizen_meter';
+  }
+  if (
+    lower.includes('chart') ||
+    lower.includes('visual') ||
+    lower.includes('diagram') ||
+    lower.includes('digital representation') ||
+    lower.includes('stat') ||
+    lower.includes('show graph')
+  ) {
+    return 'depth_bars';
+  }
+  return null;
 }
 
 // Google Gemini 4-Point Star SVG Icon
@@ -92,6 +180,29 @@ const SUGGESTED_CATEGORIES: Array<{
   badgeColor: string;
   prompts: Array<{ label: string; description: string; prompt: string }>;
 }> = [
+  {
+    category: 'Disaster Graphs & Digital Visuals',
+    icon: BarChart3,
+    color: 'text-cyan-400',
+    badgeColor: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30',
+    prompts: [
+      {
+        label: '📊 Zone Flood Water Depths (Bar Chart)',
+        description: 'Visual bar chart comparing water heights across all city sectors with danger levels.',
+        prompt: 'Show me an interactive bar chart of flood water depths across all city sectors.'
+      },
+      {
+        label: '📈 24h River Surge & Rainfall Graph',
+        description: 'Area and line hydrograph forecasting hourly precipitation surge and danger thresholds.',
+        prompt: 'Display a graphical hydrograph and timeline chart for river surge and rainfall nowcasting.'
+      },
+      {
+        label: '🛡️ Shelters & Rescue Boats Allocation',
+        description: 'Visual capacity meters for deployed rescue boats, ambulances, and relief camps.',
+        prompt: 'Show me a visual breakdown of deployed rescue boats, ambulances, and shelter capacities.'
+      }
+    ]
+  },
   {
     category: 'Evacuation & Routes',
     icon: Navigation,
@@ -200,6 +311,8 @@ export const AIChatbotModal: React.FC<Props> = ({
   const [isListening, setIsListening] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [likedMap, setLikedMap] = useState<Record<string, boolean>>({});
+  const [showTopVisualizer, setShowTopVisualizer] = useState<boolean>(false);
+  const [topVisualTab, setTopVisualTab] = useState<VisualizerTab>('depth_bars');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -315,11 +428,14 @@ export const AIChatbotModal: React.FC<Props> = ({
 
   // Copy output
   const handleCopyText = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => {
-      setCopiedId(null);
-    }, 2200);
+    copyToClipboard(text).then(success => {
+      if (success) {
+        setCopiedId(id);
+        setTimeout(() => {
+          setCopiedId(null);
+        }, 2200);
+      }
+    });
   };
 
   // Stop active streaming and instantly reveal full text
@@ -337,11 +453,30 @@ export const AIChatbotModal: React.FC<Props> = ({
     setStreamingMsgId(null);
   };
 
+  // Toggle visual graph for specific message
+  const toggleMessageVisual = (msgId: string) => {
+    setMessages(prev =>
+      prev.map(m => {
+        if (m.id === msgId) {
+          const currentVisual = m.visualTab || 'depth_bars';
+          const currentlyShowing = m.showVisualAttachment !== false && !!m.visualTab;
+          return {
+            ...m,
+            visualTab: currentVisual,
+            showVisualAttachment: !currentlyShowing
+          };
+        }
+        return m;
+      })
+    );
+  };
+
   // Character-by-character fluid streaming engine like ChatGPT
   const startStreamResponse = (
     assistantMsgId: string,
     fullContent: string,
-    sources: { title: string; url: string }[]
+    sources: { title: string; url: string }[],
+    visualTab?: VisualizerTab | null
   ) => {
     if (streamingIntervalRef.current) {
       clearInterval(streamingIntervalRef.current);
@@ -359,7 +494,9 @@ export const AIChatbotModal: React.FC<Props> = ({
       content: '',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       sources: sources,
-      isStreaming: true
+      isStreaming: true,
+      visualTab: visualTab || null,
+      showVisualAttachment: !!visualTab
     };
 
     setMessages(prev => [...prev, initialAssistantMessage]);
@@ -421,6 +558,8 @@ export const AIChatbotModal: React.FC<Props> = ({
     setMessages(newMessages);
     setIsLoading(true);
 
+    const detectedVisual = detectDisasterVisualTab(textToSend);
+
     try {
       // 1. Query Disaster Playbook knowledge base & live telemetry
       const matchedQA = findMatchingQA(textToSend);
@@ -479,7 +618,7 @@ export const AIChatbotModal: React.FC<Props> = ({
       ];
 
       const assistantMsgId = `gemini-resq-${Date.now()}`;
-      startStreamResponse(assistantMsgId, assistantReplyContent, sources);
+      startStreamResponse(assistantMsgId, assistantReplyContent, sources, detectedVisual);
     } catch (err) {
       console.warn('Using intelligent Playbook Grounding fallback:', err);
       const matchedQA = findMatchingQA(textToSend);
@@ -497,7 +636,7 @@ export const AIChatbotModal: React.FC<Props> = ({
       ];
 
       const assistantMsgId = `gemini-resq-${Date.now()}`;
-      startStreamResponse(assistantMsgId, replyContent, sources);
+      startStreamResponse(assistantMsgId, replyContent, sources, detectedVisual);
     }
   };
 
@@ -562,7 +701,22 @@ export const AIChatbotModal: React.FC<Props> = ({
           </div>
 
           {/* Action Icons */}
-          <div className="flex items-center space-x-1.5">
+          <div className="flex items-center space-x-2">
+            {/* Visualizer Toggle Button */}
+            <button
+              onClick={() => setShowTopVisualizer(!showTopVisualizer)}
+              title="Toggle Live Visual Graphs & Digital Twin Analytics"
+              className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer ${
+                showTopVisualizer
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-[0_0_12px_rgba(6,182,212,0.25)]'
+                  : 'bg-[#1a1b1f] hover:bg-[#23252a] text-zinc-300 border-[#2d3036] hover:border-zinc-500'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="hidden sm:inline">Visual Analytics</span>
+              {showTopVisualizer ? <ChevronUp className="w-3 h-3 text-cyan-400" /> : <ChevronDown className="w-3 h-3 text-zinc-400" />}
+            </button>
+
             {/* New Session Button */}
             <button
               onClick={handleResetChat}
@@ -583,6 +737,35 @@ export const AIChatbotModal: React.FC<Props> = ({
             </button>
           </div>
         </header>
+
+        {/* Collapsible Pinned Top Visual Analytics Panel */}
+        {showTopVisualizer && (
+          <div className="border-b border-[#25282e] bg-[#101114] p-3 sm:p-4 max-h-[50vh] overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-700 shadow-inner animate-in slide-in-from-top-2 duration-200">
+            <div className="max-w-3xl mx-auto space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center space-x-2 text-xs font-semibold text-cyan-300">
+                  <BarChart3 className="w-4 h-4 text-cyan-400" />
+                  <span>Real-time Disaster Visual Analytics & Graphs</span>
+                </div>
+                <button
+                  onClick={() => setShowTopVisualizer(false)}
+                  className="text-[11px] text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Close Panel</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <ChatDisasterVisualizer
+                digitalTwinState={digitalTwinState}
+                initialTab={topVisualTab}
+                onSelectPrompt={(p) => {
+                  setShowTopVisualizer(false);
+                  handleSendMessage(p);
+                }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Gemini Chat Scrollable Message Stream */}
         <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6 scrollbar-thin scrollbar-thumb-[#282a2c]">
@@ -766,6 +949,17 @@ export const AIChatbotModal: React.FC<Props> = ({
                       )}
                     </div>
 
+                    {/* Integrated Interactive Disaster Visualizer (Graphs, Bar Charts & Risk Gauges) */}
+                    {msg.showVisualAttachment !== false && msg.visualTab && (
+                      <div className="pt-2">
+                        <ChatDisasterVisualizer
+                          digitalTwinState={digitalTwinState}
+                          initialTab={msg.visualTab}
+                          onSelectPrompt={(p) => handleSendMessage(p)}
+                        />
+                      </div>
+                    )}
+
                     {/* Grounding Telemetry Sources */}
                     {msg.sources && msg.sources.length > 0 && !msg.isStreaming && (
                       <div className="mt-3 pt-3 border-t border-[#232528] flex flex-wrap items-center gap-1.5 text-xs">
@@ -790,7 +984,7 @@ export const AIChatbotModal: React.FC<Props> = ({
 
                     {/* Assistant Message Toolbar */}
                     <div className="flex items-center justify-between pt-2.5 border-t border-[#232528] text-zinc-400 text-xs">
-                      <div className="flex items-center space-x-1.5">
+                      <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
                         
                         {/* Copy Full Response to Clipboard */}
                         <button
@@ -809,6 +1003,20 @@ export const AIChatbotModal: React.FC<Props> = ({
                               <span className="text-xs">Copy</span>
                             </>
                           )}
+                        </button>
+
+                        {/* Toggle Interactive Visual Graphs & Bar Charts */}
+                        <button
+                          onClick={() => toggleMessageVisual(msg.id)}
+                          title="Toggle visual charts and graphs for this response"
+                          className={`px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center space-x-1.5 text-xs border ${
+                            msg.showVisualAttachment !== false && msg.visualTab
+                              ? 'text-cyan-300 bg-cyan-950/60 border-cyan-500/40 font-medium shadow-sm'
+                              : 'text-zinc-400 hover:text-white hover:bg-[#222428] border-transparent hover:border-[#35373d]'
+                          }`}
+                        >
+                          <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>{msg.showVisualAttachment !== false && msg.visualTab ? 'Hide Graphs' : '📊 Visual Charts'}</span>
                         </button>
 
                         {/* Listen Voice TTS */}
@@ -890,9 +1098,67 @@ export const AIChatbotModal: React.FC<Props> = ({
         </div>
 
         {/* Gemini Floating Pill Input Bar */}
-        <footer className="p-3.5 sm:p-4 bg-[#121315] shrink-0 border-t border-[#1e2024]">
-          <div className="max-w-3xl mx-auto space-y-2.5">
+        <footer className="p-3 sm:p-4 bg-[#121315] shrink-0 border-t border-[#1e2024]">
+          <div className="max-w-3xl mx-auto space-y-2">
             
+            {/* Quick Interactive Visual Chips */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11.5px]">
+              <span className="text-zinc-400 font-medium text-[10.5px] uppercase tracking-wider shrink-0 mr-0.5 hidden sm:inline flex items-center gap-1">
+                <BarChart3 className="w-3 h-3 text-cyan-400" />
+                Visuals:
+              </span>
+
+              <button
+                type="button"
+                onClick={() => handleSendMessage('Show me an interactive bar chart of flood water depths across all city sectors.')}
+                disabled={isLoading || isStreaming}
+                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 hover:border-cyan-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+              >
+                <span>📊</span>
+                <span>Flood Bar Chart</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSendMessage('Display a hydrograph forecast and timeline chart for river surge and rainfall.')}
+                disabled={isLoading || isStreaming}
+                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-blue-300 hover:text-blue-200 border border-blue-500/30 hover:border-blue-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+              >
+                <span>📈</span>
+                <span>24h Surge Graph</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSendMessage('Show visual breakdown of deployed rescue boats, ambulances, and shelter capacities.')}
+                disabled={isLoading || isStreaming}
+                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-amber-300 hover:text-amber-200 border border-amber-500/30 hover:border-amber-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+              >
+                <span>🛡️</span>
+                <span>Rescue Resources</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSendMessage('What is the safest evacuation route out of my area right now?')}
+                disabled={isLoading || isStreaming}
+                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+              >
+                <span>🚗</span>
+                <span>Safe Routes</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSendMessage('What is our current danger risk level and what should citizens do immediately?')}
+                disabled={isLoading || isStreaming}
+                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-purple-300 hover:text-purple-200 border border-purple-500/30 hover:border-purple-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+              >
+                <span>🎯</span>
+                <span>Citizen Action Meter</span>
+              </button>
+            </div>
+
             {/* Pill Container */}
             <div className="relative bg-[#1c1e22] border border-[#30333a] focus-within:border-zinc-500 rounded-3xl p-2 sm:p-2.5 flex items-center gap-2 shadow-lg transition duration-150">
               

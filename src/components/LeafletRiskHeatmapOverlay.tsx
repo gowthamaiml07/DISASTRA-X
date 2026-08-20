@@ -80,28 +80,37 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [routeFilter, setRouteFilter] = useState<'all' | 'safe' | 'caution' | 'submerged_blocked'>('all');
 
-  // Compute map center from zones
+  // Compute map center from zones safely
   const center = useMemo(() => {
-    if (!zones.length) return { lat: 11.6103, lng: 76.0827 };
-    const totalLat = zones.reduce((sum, z) => sum + z.lat, 0);
-    const totalLng = zones.reduce((sum, z) => sum + z.lng, 0);
+    if (!zones || !zones.length) return { lat: 11.6103, lng: 76.0827 };
+    const validZones = zones.filter(
+      (z) => typeof z.lat === 'number' && !isNaN(z.lat) && isFinite(z.lat) &&
+             typeof z.lng === 'number' && !isNaN(z.lng) && isFinite(z.lng)
+    );
+    if (!validZones.length) return { lat: 11.6103, lng: 76.0827 };
+    const totalLat = validZones.reduce((sum, z) => sum + z.lat, 0);
+    const totalLng = validZones.reduce((sum, z) => sum + z.lng, 0);
+    const cLat = totalLat / validZones.length;
+    const cLng = totalLng / validZones.length;
     return {
-      lat: totalLat / zones.length,
-      lng: totalLng / zones.length
+      lat: (!isNaN(cLat) && isFinite(cLat)) ? cLat : 11.6103,
+      lng: (!isNaN(cLng) && isFinite(cLng)) ? cLng : 76.0827
     };
   }, [zones]);
 
   // Compute Evacuation Traffic Bottlenecks where evacuation traffic exceeds road capacity
   const trafficBottlenecks = useMemo(() => {
-    if (!zones.length) return [];
+    if (!zones || !zones.length) return [];
+    const cLat = (!isNaN(center.lat) && isFinite(center.lat)) ? center.lat : 11.6103;
+    const cLng = (!isNaN(center.lng) && isFinite(center.lng)) ? center.lng : 76.0827;
 
     return [
       {
         id: 'bot-1',
         name: 'Chooralmala River Causeway Choke Point',
         locationName: 'Chooralmala Bridge Sector',
-        lat: center.lat - 0.0082,
-        lng: center.lng - 0.0115,
+        lat: Number((cLat - 0.0082).toFixed(4)),
+        lng: Number((cLng - 0.0115).toFixed(4)),
         routeId: routes[0]?.id || 'rt-1',
         routeName: routes[0]?.routeName || 'Route Alpha: SH-29 Highway',
         trafficVolumeVehHr: 4850,
@@ -117,8 +126,8 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
         id: 'bot-2',
         name: 'State Highway SH-29 Meppadi Junction',
         locationName: 'Meppadi Town Sector',
-        lat: center.lat + 0.0095,
-        lng: center.lng + 0.0078,
+        lat: Number((cLat + 0.0095).toFixed(4)),
+        lng: Number((cLng + 0.0078).toFixed(4)),
         routeId: routes[1]?.id || 'rt-2',
         routeName: routes[1]?.routeName || 'Route Bravo: Mundakkai Cut-Off',
         trafficVolumeVehHr: 3920,
@@ -134,8 +143,8 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
         id: 'bot-3',
         name: 'Punchirimattom Ridge Pass Entrance',
         locationName: 'Vellarimala High Ridge',
-        lat: center.lat + 0.0142,
-        lng: center.lng - 0.0085,
+        lat: Number((cLat + 0.0142).toFixed(4)),
+        lng: Number((cLng - 0.0085).toFixed(4)),
         routeId: routes[2]?.id || 'rt-3',
         routeName: routes[2]?.routeName || 'Route Charlie: Upper Ridge Arterial',
         trafficVolumeVehHr: 3100,
@@ -151,8 +160,8 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
         id: 'bot-4',
         name: 'Meppadi Emergency Flyover Link',
         locationName: 'High-Ground Flyover Link',
-        lat: center.lat - 0.0032,
-        lng: center.lng + 0.0112,
+        lat: Number((cLat - 0.0032).toFixed(4)),
+        lng: Number((cLng + 0.0112).toFixed(4)),
         routeId: routes[0]?.id || 'rt-1',
         routeName: 'Meppadi Ridge Highway',
         trafficVolumeVehHr: 4100,
@@ -168,8 +177,8 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
         id: 'bot-5',
         name: 'Chaliyar River Basin Bridge Crossing',
         locationName: 'Riverbank Causeway Sector',
-        lat: center.lat - 0.0152,
-        lng: center.lng + 0.0022,
+        lat: Number((cLat - 0.0152).toFixed(4)),
+        lng: Number((cLng + 0.0022).toFixed(4)),
         routeId: routes[2]?.id || 'rt-3',
         routeName: 'Chaliyar Basin Route',
         trafficVolumeVehHr: 2780,
@@ -361,9 +370,12 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
+    const safeCenterLat = (!isNaN(center.lat) && isFinite(center.lat)) ? center.lat : 11.6103;
+    const safeCenterLng = (!isNaN(center.lng) && isFinite(center.lng)) ? center.lng : 76.0827;
+
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
-        center: [center.lat, center.lng],
+        center: [safeCenterLat, safeCenterLng],
         zoom: 13,
         zoomControl: false,
         attributionControl: false
@@ -379,7 +391,11 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
 
       mapInstanceRef.current = map;
     } else {
-      mapInstanceRef.current.setView([center.lat, center.lng], mapInstanceRef.current.getZoom() || 13);
+      try {
+        mapInstanceRef.current.setView([safeCenterLat, safeCenterLng], mapInstanceRef.current.getZoom() || 13);
+      } catch (err) {
+        console.warn('Leaflet setView error:', err);
+      }
     }
   }, [center]);
 
@@ -427,6 +443,9 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
 
     // 1. Draw Risk / Topography Vulnerability Circles and Zone Telemetry Pins
     filteredZones.forEach((zone) => {
+      if (typeof zone.lat !== 'number' || isNaN(zone.lat) || !isFinite(zone.lat) ||
+          typeof zone.lng !== 'number' || isNaN(zone.lng) || !isFinite(zone.lng)) return;
+
       const isSelected = selectedZone?.id === zone.id;
       const depth = usePredictedDepth ? zone.predictedWaterDepth24h : zone.currentWaterDepthMeters;
       const config = getRiskColorConfig(depth);
@@ -615,6 +634,9 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
       });
 
       activeInfra.forEach((asset) => {
+        if (typeof asset.lat !== 'number' || isNaN(asset.lat) || !isFinite(asset.lat) ||
+            typeof asset.lng !== 'number' || isNaN(asset.lng) || !isFinite(asset.lng)) return;
+
         const depthVal = usePredictedDepth ? asset.predictedDepth : asset.currentDepth;
 
         const pulseRing = asset.riskSeverity === 'critical'
@@ -742,9 +764,12 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
           badgeBorder = '#ef4444';
         }
 
-        const latLngs: L.LatLngTuple[] = rt.waypoints.map(wp => [wp.lat, wp.lng]);
+        const latLngs: L.LatLngTuple[] = (rt.waypoints || [])
+          .filter(wp => typeof wp?.lat === 'number' && !isNaN(wp.lat) && isFinite(wp.lat) &&
+                        typeof wp?.lng === 'number' && !isNaN(wp.lng) && isFinite(wp.lng))
+          .map(wp => [wp.lat, wp.lng] as L.LatLngTuple);
 
-        if (latLngs.length > 0) {
+        if (latLngs.length > 1) {
           // Dark ambient halo outline for high contrast
           L.polyline(latLngs, {
             color: '#020617',
@@ -791,7 +816,10 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
           const endMarker = L.marker(endWp, { icon: endDivIcon }).addTo(map);
 
           // Waypoints Dots along the route
-          rt.waypoints.forEach((wp, wpIdx) => {
+          (rt.waypoints || []).forEach((wp, wpIdx) => {
+            if (typeof wp?.lat !== 'number' || isNaN(wp.lat) || !isFinite(wp.lat) ||
+                typeof wp?.lng !== 'number' || isNaN(wp.lng) || !isFinite(wp.lng)) return;
+
             const isClear = wp.status === 'clear';
             const wpDot = L.circleMarker([wp.lat, wp.lng], {
               radius: isClear ? 4 : 6,
@@ -859,6 +887,9 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
     // 4. Render Real-Time Evacuation Traffic Bottleneck Density Heatmap Layer
     if (isTrafficDensityActive && trafficBottlenecks.length > 0) {
       trafficBottlenecks.forEach((b) => {
+        if (typeof b?.lat !== 'number' || isNaN(b.lat) || !isFinite(b.lat) ||
+            typeof b?.lng !== 'number' || isNaN(b.lng) || !isFinite(b.lng)) return;
+
         const isSelected = selectedBottleneckId === b.id;
 
         // Color coding by congestion overflow percentage
@@ -984,8 +1015,13 @@ export const LeafletRiskHeatmapOverlay: React.FC<Props> = ({
     }
 
     // Fly to selected zone if changed or auto-zoom triggered
-    if (selectedZone && map) {
-      map.flyTo([selectedZone.lat, selectedZone.lng], 15, { duration: 1.4, easeLinearity: 0.25 });
+    if (selectedZone && typeof selectedZone.lat === 'number' && !isNaN(selectedZone.lat) && isFinite(selectedZone.lat) &&
+        typeof selectedZone.lng === 'number' && !isNaN(selectedZone.lng) && isFinite(selectedZone.lng) && map) {
+      try {
+        map.flyTo([selectedZone.lat, selectedZone.lng], 15, { duration: 1.4, easeLinearity: 0.25 });
+      } catch (err) {
+        console.warn('Leaflet flyTo error:', err);
+      }
     }
 
   }, [zones, selectedZone, autoZoomTrigger, usePredictedDepth, tileTheme, radiusMultiplier, severityFilter, showHighRiskInfra, onlyHighRiskInfra, infraCategoryFilter, infraAssets, showRoutes, selectedRouteId, routeFilter, routes, isVulnerabilityActive, isTrafficDensityActive, selectedBottleneckId, trafficBottlenecks]);

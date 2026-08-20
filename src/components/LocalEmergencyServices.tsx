@@ -20,6 +20,7 @@ import {
   Trash2,
   X
 } from 'lucide-react';
+import { copyToClipboard } from '../utils/clipboard';
 
 export interface EmergencyContact {
   id: string;
@@ -461,9 +462,12 @@ export const LocalEmergencyServices: React.FC<Props> = ({ selectedCityId = 'waya
   });
 
   const handleCopy = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    copyToClipboard(text).then(success => {
+      if (success) {
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
+      }
+    });
   };
 
   const handleAddContact = (e: React.FormEvent) => {

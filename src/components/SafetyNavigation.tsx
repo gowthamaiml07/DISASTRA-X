@@ -24,6 +24,7 @@ import {
   Share2,
   Check
 } from 'lucide-react';
+import { copyToClipboard } from '../utils/clipboard';
 
 interface SafetyNavigationProps {
   state: DigitalTwinState;
@@ -47,13 +48,32 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
   const routePolylineGroup = useRef<L.LayerGroup | null>(null);
 
   // Default GPS position (centered around current state's active zone or Wayanad/Sector)
-  const defaultLat = state.zones[0]?.lat || 11.5284;
-  const defaultLng = state.zones[0]?.lng || 76.1437;
+  const defaultLat = (state?.zones?.[0]?.lat && !isNaN(state.zones[0].lat) && isFinite(state.zones[0].lat))
+    ? state.zones[0].lat
+    : 11.5284;
+  const defaultLng = (state?.zones?.[0]?.lng && !isNaN(state.zones[0].lng) && isFinite(state.zones[0].lng))
+    ? state.zones[0].lng
+    : 76.1437;
 
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number }>({
     lat: defaultLat,
     lng: defaultLng
   });
+
+  // Sync user location when state changes if current location is invalid or city changed
+  useEffect(() => {
+    if (state?.zones && state.zones.length > 0) {
+      const firstZone = state.zones[0];
+      if (firstZone && typeof firstZone.lat === 'number' && !isNaN(firstZone.lat) && isFinite(firstZone.lat)) {
+        setUserLocation(prev => {
+          if (isNaN(prev.lat) || !isFinite(prev.lat) || isNaN(prev.lng) || !isFinite(prev.lng)) {
+            return { lat: firstZone.lat, lng: firstZone.lng };
+          }
+          return prev;
+        });
+      }
+    }
+  }, [state?.cityName, state?.zones]);
 
   const [isGpsAcquiring, setIsGpsAcquiring] = useState<boolean>(false);
   const [gpsStatusMessage, setGpsStatusMessage] = useState<string>('GPS Simulated / Ready');
@@ -62,47 +82,65 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
   const [activeShelterId, setActiveShelterId] = useState<string>('shelter-1');
 
   // Dynamic Designated Shelters List (derived from state & presets)
-  const shelters: DesignatedShelter[] = [
-    {
-      id: 'shelter-1',
-      name: `${state.cityName.split('(')[0].trim()} High Ground Primary Relief Center`,
-      lat: (state.zones[1]?.lat || defaultLat) + 0.015,
-      lng: (state.zones[1]?.lng || defaultLng) - 0.012,
-      capacity: 1200,
-      currentOccupancy: 420,
-      elevationM: Math.max(780, ...state.zones.map((z) => z.elevationMeters)),
-      status: 'operational',
-      facilities: ['Medical Triage', 'Power Generators', 'Helipad', 'Clean Water']
-    },
-    {
-      id: 'shelter-2',
-      name: 'Elevated Civic Staging Hub & Hospital Triage',
-      lat: (state.zones[2]?.lat || defaultLat) - 0.018,
-      lng: (state.zones[2]?.lng || defaultLng) + 0.020,
-      capacity: 850,
-      currentOccupancy: 610,
-      elevationM: 820,
-      status: 'operational',
-      facilities: ['Trauma Center', 'Ambulance Bay', 'Emergency Rations']
-    },
-    {
-      id: 'shelter-3',
-      name: 'Upper Ridge Community Emergency Camp',
-      lat: (state.zones[0]?.lat || defaultLat) + 0.025,
-      lng: (state.zones[0]?.lng || defaultLng) + 0.015,
-      capacity: 500,
-      currentOccupancy: 480,
-      elevationM: 890,
-      status: 'near_capacity',
-      facilities: ['Basic Shelter', 'Communication Relay']
-    }
-  ];
+  const shelters: DesignatedShelter[] = React.useMemo(() => {
+    const zone0Lat = (state?.zones?.[0]?.lat && !isNaN(state.zones[0].lat)) ? state.zones[0].lat : defaultLat;
+    const zone0Lng = (state?.zones?.[0]?.lng && !isNaN(state.zones[0].lng)) ? state.zones[0].lng : defaultLng;
+    const zone1Lat = (state?.zones?.[1]?.lat && !isNaN(state.zones[1].lat)) ? state.zones[1].lat : zone0Lat;
+    const zone1Lng = (state?.zones?.[1]?.lng && !isNaN(state.zones[1].lng)) ? state.zones[1].lng : zone0Lng;
+    const zone2Lat = (state?.zones?.[2]?.lat && !isNaN(state.zones[2].lat)) ? state.zones[2].lat : zone0Lat;
+    const zone2Lng = (state?.zones?.[2]?.lng && !isNaN(state.zones[2].lng)) ? state.zones[2].lng : zone0Lng;
+
+    const maxElev = state?.zones && state.zones.length > 0
+      ? Math.max(780, ...state.zones.map(z => typeof z.elevationMeters === 'number' && !isNaN(z.elevationMeters) ? z.elevationMeters : 0))
+      : 780;
+
+    const cityName = (state?.cityName || 'Metropolitan Area').split('(')[0].trim();
+
+    return [
+      {
+        id: 'shelter-1',
+        name: `${cityName} High Ground Primary Relief Center`,
+        lat: Number((zone1Lat + 0.015).toFixed(4)),
+        lng: Number((zone1Lng - 0.012).toFixed(4)),
+        capacity: 1200,
+        currentOccupancy: 420,
+        elevationM: maxElev,
+        status: 'operational',
+        facilities: ['Medical Triage', 'Power Generators', 'Helipad', 'Clean Water']
+      },
+      {
+        id: 'shelter-2',
+        name: 'Elevated Civic Staging Hub & Hospital Triage',
+        lat: Number((zone2Lat - 0.018).toFixed(4)),
+        lng: Number((zone2Lng + 0.020).toFixed(4)),
+        capacity: 850,
+        currentOccupancy: 610,
+        elevationM: 820,
+        status: 'operational',
+        facilities: ['Trauma Center', 'Ambulance Bay', 'Emergency Rations']
+      },
+      {
+        id: 'shelter-3',
+        name: 'Upper Ridge Community Emergency Camp',
+        lat: Number((zone0Lat + 0.025).toFixed(4)),
+        lng: Number((zone0Lng + 0.015).toFixed(4)),
+        capacity: 500,
+        currentOccupancy: 480,
+        elevationM: 890,
+        status: 'near_capacity',
+        facilities: ['Basic Shelter', 'Communication Relay']
+      }
+    ];
+  }, [state, defaultLat, defaultLng]);
 
   // Selected or Safest Target Shelter
   const selectedShelter = shelters.find((s) => s.id === activeShelterId) || shelters[0];
 
   // Geodesic distance calculator (Haversine formula in km)
   const calcDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    if (isNaN(lat1) || isNaN(lon1) || isNaN(lat2) || isNaN(lon2) || !isFinite(lat1) || !isFinite(lon1) || !isFinite(lat2) || !isFinite(lon2)) {
+      return 0;
+    }
     const R = 6371; // Earth radius km
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
     const dLon = ((lon2 - lon1) * Math.PI) / 180;
@@ -116,41 +154,46 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
     return Number((R * c).toFixed(2));
   };
 
+  const safeUserLat = (!isNaN(userLocation.lat) && isFinite(userLocation.lat)) ? userLocation.lat : defaultLat;
+  const safeUserLng = (!isNaN(userLocation.lng) && isFinite(userLocation.lng)) ? userLocation.lng : defaultLng;
+  const safeShelterLat = (selectedShelter && !isNaN(selectedShelter.lat) && isFinite(selectedShelter.lat)) ? selectedShelter.lat : (defaultLat + 0.015);
+  const safeShelterLng = (selectedShelter && !isNaN(selectedShelter.lng) && isFinite(selectedShelter.lng)) ? selectedShelter.lng : (defaultLng - 0.012);
+
   const directDistanceKm = calcDistanceKm(
-    userLocation.lat,
-    userLocation.lng,
-    selectedShelter.lat,
-    selectedShelter.lng
+    safeUserLat,
+    safeUserLng,
+    safeShelterLat,
+    safeShelterLng
   );
 
   // Check if direct path crosses any inundated zone (water depth >= 0.8m)
-  const inundatedZones = state.zones.filter(
-    (z) => z.currentWaterDepthMeters >= 0.8 || z.riskLevel === 'critical'
+  const inundatedZones = (state?.zones || []).filter(
+    (z) => typeof z.lat === 'number' && !isNaN(z.lat) && (z.currentWaterDepthMeters >= 0.8 || z.riskLevel === 'critical')
   );
 
   const isDirectPathFlooded = inundatedZones.some((z) => {
-    const distToZone = calcDistanceKm(z.lat, z.lng, userLocation.lat, userLocation.lng);
+    const distToZone = calcDistanceKm(z.lat, z.lng, safeUserLat, safeUserLng);
     return distToZone < 1.2 && z.currentWaterDepthMeters >= 0.7;
   });
 
   // Calculate safe routed waypoints (detouring around flooded zones)
   const routeWaypoints = React.useMemo(() => {
-    const waypoints: Array<[number, number]> = [[userLocation.lat, userLocation.lng]];
+    const waypoints: Array<[number, number]> = [[safeUserLat, safeUserLng]];
 
     // If flood hazard present on direct line, insert an elevated bypass waypoint
     if (isDirectPathFlooded) {
-      const midLat = (userLocation.lat + selectedShelter.lat) / 2 + 0.012;
-      const midLng = (userLocation.lng + selectedShelter.lng) / 2 - 0.010;
+      const midLat = Number(((safeUserLat + safeShelterLat) / 2 + 0.012).toFixed(4));
+      const midLng = Number(((safeUserLng + safeShelterLng) / 2 - 0.010).toFixed(4));
       waypoints.push([midLat, midLng]);
     } else {
-      const midLat = (userLocation.lat + selectedShelter.lat) / 2 + 0.003;
-      const midLng = (userLocation.lng + selectedShelter.lng) / 2 + 0.002;
+      const midLat = Number(((safeUserLat + safeShelterLat) / 2 + 0.003).toFixed(4));
+      const midLng = Number(((safeUserLng + safeShelterLng) / 2 + 0.002).toFixed(4));
       waypoints.push([midLat, midLng]);
     }
 
-    waypoints.push([selectedShelter.lat, selectedShelter.lng]);
+    waypoints.push([safeShelterLat, safeShelterLng]);
     return waypoints;
-  }, [userLocation, selectedShelter, isDirectPathFlooded]);
+  }, [safeUserLat, safeUserLng, safeShelterLat, safeShelterLng, isDirectPathFlooded]);
 
   // Actual Routed Distance (accounting for detours)
   const routedDistanceKm = Number(
@@ -235,9 +278,12 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
   useEffect(() => {
     if (!mapRef.current) return;
 
+    const mapCenterLat = (!isNaN(safeUserLat) && isFinite(safeUserLat)) ? safeUserLat : defaultLat;
+    const mapCenterLng = (!isNaN(safeUserLng) && isFinite(safeUserLng)) ? safeUserLng : defaultLng;
+
     if (!mapInstance.current) {
       const map = L.map(mapRef.current, {
-        center: [userLocation.lat, userLocation.lng],
+        center: [mapCenterLat, mapCenterLng],
         zoom: 13,
         zoomControl: false
       });
@@ -261,8 +307,10 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
     routePolylineGroup.current.clearLayers();
 
     // 1. Draw Inundated Hazard Zones as red semi-transparent circles
-    state.zones.forEach((zone) => {
-      if (zone.currentWaterDepthMeters > 0.3) {
+    (state?.zones || []).forEach((zone) => {
+      if (typeof zone.lat === 'number' && !isNaN(zone.lat) && isFinite(zone.lat) &&
+          typeof zone.lng === 'number' && !isNaN(zone.lng) && isFinite(zone.lng) &&
+          zone.currentWaterDepthMeters > 0.3) {
         const circleColor = zone.riskLevel === 'critical' ? '#ef4444' : zone.riskLevel === 'severe' ? '#f59e0b' : '#38bdf8';
         const circle = L.circle([zone.lat, zone.lng], {
           radius: Math.max(300, zone.currentWaterDepthMeters * 250),
@@ -285,91 +333,114 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
     });
 
     // 2. User GPS Location Marker (Pulsing Blue Circle)
-    const userIcon = L.divIcon({
-      className: 'custom-user-gps-marker',
-      html: `
-        <div style="position: relative; width: 24px; height: 24px;">
-          <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; background: #06b6d4; opacity: 0.4; animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
-          <div style="position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: #0891b2; border: 3px solid #ffffff; box-shadow: 0 0 10px #06b6d4;"></div>
+    if (!isNaN(safeUserLat) && isFinite(safeUserLat) && !isNaN(safeUserLng) && isFinite(safeUserLng)) {
+      const userIcon = L.divIcon({
+        className: 'custom-user-gps-marker',
+        html: `
+          <div style="position: relative; width: 24px; height: 24px;">
+            <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; background: #06b6d4; opacity: 0.4; animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
+            <div style="position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: #0891b2; border: 3px solid #ffffff; box-shadow: 0 0 10px #06b6d4;"></div>
+          </div>
+        `,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+
+      const userMarker = L.marker([safeUserLat, safeUserLng], {
+        icon: userIcon,
+        draggable: true
+      });
+
+      userMarker.bindPopup(`
+        <div style="font-family: monospace; font-size: 11px;">
+          <strong style="color: #06b6d4;">YOUR CURRENT GPS LOCATION</strong><br/>
+          Lat: ${safeUserLat.toFixed(4)}°, Lng: ${safeUserLng.toFixed(4)}°<br/>
+          <i style="color: #94a3b8;">(Drag marker to test rerouting from any point)</i>
         </div>
-      `,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12]
-    });
+      `);
 
-    const userMarker = L.marker([userLocation.lat, userLocation.lng], {
-      icon: userIcon,
-      draggable: true
-    });
+      userMarker.on('dragend', (e: any) => {
+        const newPos = e.target.getLatLng();
+        if (newPos && !isNaN(newPos.lat) && isFinite(newPos.lat) && !isNaN(newPos.lng) && isFinite(newPos.lng)) {
+          setUserLocation({ lat: newPos.lat, lng: newPos.lng });
+        }
+      });
 
-    userMarker.bindPopup(`
-      <div style="font-family: monospace; font-size: 11px;">
-        <strong style="color: #06b6d4;">YOUR CURRENT GPS LOCATION</strong><br/>
-        Lat: ${userLocation.lat.toFixed(4)}°, Lng: ${userLocation.lng.toFixed(4)}°<br/>
-        <i style="color: #94a3b8;">(Drag marker to test rerouting from any point)</i>
-      </div>
-    `);
-
-    userMarker.on('dragend', (e: any) => {
-      const newPos = e.target.getLatLng();
-      setUserLocation({ lat: newPos.lat, lng: newPos.lng });
-    });
-
-    routePolylineGroup.current.addLayer(userMarker);
+      routePolylineGroup.current.addLayer(userMarker);
+    }
 
     // 3. Designated Shelter Markers
     shelters.forEach((shelter) => {
-      const isSelected = shelter.id === selectedShelter.id;
-      const shelterIcon = L.divIcon({
-        className: 'custom-shelter-marker',
-        html: `
-          <div style="
-            background: ${isSelected ? '#10b981' : '#0f172a'};
-            color: ${isSelected ? '#022c22' : '#34d399'};
-            border: 2px solid #10b981;
-            padding: 4px 8px;
-            border-radius: 8px;
-            font-family: monospace;
-            font-size: 10px;
-            font-weight: bold;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-            white-space: nowrap;
-          ">
-            🏥 ${shelter.name.split(' ')[0]} (${shelter.elevationM}m)
-          </div>
-        `,
-        iconSize: [120, 28],
-        iconAnchor: [60, 14]
-      });
+      if (typeof shelter.lat === 'number' && !isNaN(shelter.lat) && isFinite(shelter.lat) &&
+          typeof shelter.lng === 'number' && !isNaN(shelter.lng) && isFinite(shelter.lng)) {
+        const isSelected = shelter.id === selectedShelter.id;
+        const shelterIcon = L.divIcon({
+          className: 'custom-shelter-marker',
+          html: `
+            <div style="
+              background: ${isSelected ? '#10b981' : '#0f172a'};
+              color: ${isSelected ? '#022c22' : '#34d399'};
+              border: 2px solid #10b981;
+              padding: 4px 8px;
+              border-radius: 8px;
+              font-family: monospace;
+              font-size: 10px;
+              font-weight: bold;
+              box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+              white-space: nowrap;
+            ">
+              🏥 ${shelter.name.split(' ')[0]} (${shelter.elevationM}m)
+            </div>
+          `,
+          iconSize: [120, 28],
+          iconAnchor: [60, 14]
+        });
 
-      const shelterMarker = L.marker([shelter.lat, shelter.lng], { icon: shelterIcon });
-      shelterMarker.on('click', () => setActiveShelterId(shelter.id));
-      routePolylineGroup.current?.addLayer(shelterMarker);
+        const shelterMarker = L.marker([shelter.lat, shelter.lng], { icon: shelterIcon });
+        shelterMarker.on('click', () => setActiveShelterId(shelter.id));
+        routePolylineGroup.current?.addLayer(shelterMarker);
+      }
     });
 
     // 4. Draw Routed Path Line
-    const polylineColor = isDirectPathFlooded ? '#10b981' : '#06b6d4';
-    const routeLine = L.polyline(routeWaypoints, {
-      color: polylineColor,
-      weight: 5,
-      opacity: 0.9,
-      dashArray: isDirectPathFlooded ? '8, 8' : undefined
-    });
+    const validWaypoints = routeWaypoints.filter(
+      (wp) => Array.isArray(wp) && typeof wp[0] === 'number' && !isNaN(wp[0]) && isFinite(wp[0]) &&
+              typeof wp[1] === 'number' && !isNaN(wp[1]) && isFinite(wp[1])
+    );
 
-    routePolylineGroup.current.addLayer(routeLine);
+    if (validWaypoints.length > 1) {
+      const polylineColor = isDirectPathFlooded ? '#10b981' : '#06b6d4';
+      const routeLine = L.polyline(validWaypoints, {
+        color: polylineColor,
+        weight: 5,
+        opacity: 0.9,
+        dashArray: isDirectPathFlooded ? '8, 8' : undefined
+      });
 
-    // Fit map bounds to encompass user and shelter
-    const bounds = L.latLngBounds(routeWaypoints);
-    map.fitBounds(bounds, { padding: [40, 40] });
+      routePolylineGroup.current.addLayer(routeLine);
 
-  }, [userLocation, selectedShelter, isDirectPathFlooded, routeWaypoints, state.zones]);
+      // Fit map bounds safely
+      try {
+        const bounds = L.latLngBounds(validWaypoints);
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [40, 40] });
+        }
+      } catch (err) {
+        console.warn('fitBounds skipped due to geometry boundary check:', err);
+      }
+    }
 
-  const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lng}&destination=${selectedShelter.lat},${selectedShelter.lng}&travelmode=${transportMode === 'vehicle' ? 'driving' : 'walking'}`;
+  }, [safeUserLat, safeUserLng, selectedShelter, isDirectPathFlooded, routeWaypoints, state?.zones, shelters, defaultLat, defaultLng]);
+
+  const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${safeUserLat},${safeUserLng}&destination=${safeShelterLat},${safeShelterLng}&travelmode=${transportMode === 'vehicle' ? 'driving' : 'walking'}`;
 
   const handleCopyShare = () => {
-    navigator.clipboard.writeText(googleMapsUrl);
-    setCopiedGmap(true);
-    setTimeout(() => setCopiedGmap(false), 2500);
+    copyToClipboard(googleMapsUrl).then(success => {
+      if (success) {
+        setCopiedGmap(true);
+        setTimeout(() => setCopiedGmap(false), 2500);
+      }
+    });
   };
 
   return (

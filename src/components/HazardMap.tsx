@@ -100,6 +100,9 @@ export const HazardMap: React.FC<HazardMapProps> = ({
       : hazards.filter(h => h.type === activeFilter);
 
     filteredHazards.forEach(hazard => {
+      if (typeof hazard.lat !== 'number' || isNaN(hazard.lat) || !isFinite(hazard.lat) ||
+          typeof hazard.lng !== 'number' || isNaN(hazard.lng) || !isFinite(hazard.lng)) return;
+
       const isSelected = selectedHazard?.id === hazard.id;
 
       let markerColor = '#ef4444';
@@ -169,23 +172,34 @@ export const HazardMap: React.FC<HazardMapProps> = ({
 
       // Draw predicted trajectory path if present
       if (isSelected && hazard.predictedTrajectory && hazard.predictedTrajectory.length > 1) {
-        const coords = hazard.predictedTrajectory.map(pt => [pt.lat, pt.lng] as [number, number]);
-        const line = L.polyline(coords, {
-          color: '#38bdf8',
-          weight: 3,
-          dashArray: '6, 8',
-          opacity: 0.9
-        }).addTo(mapRef.current!);
+        const coords = hazard.predictedTrajectory
+          .filter(pt => typeof pt?.lat === 'number' && !isNaN(pt.lat) && isFinite(pt.lat) &&
+                        typeof pt?.lng === 'number' && !isNaN(pt.lng) && isFinite(pt.lng))
+          .map(pt => [pt.lat, pt.lng] as [number, number]);
 
-        polylineRef.current = line;
+        if (coords.length > 1) {
+          const line = L.polyline(coords, {
+            color: '#38bdf8',
+            weight: 3,
+            dashArray: '6, 8',
+            opacity: 0.9
+          }).addTo(mapRef.current!);
+
+          polylineRef.current = line;
+        }
       }
     });
 
     // Fly to selected hazard if applicable
-    if (selectedHazard && mapRef.current) {
-      mapRef.current.flyTo([selectedHazard.lat, selectedHazard.lng], 14, {
-        duration: 1.5
-      });
+    if (selectedHazard && typeof selectedHazard.lat === 'number' && !isNaN(selectedHazard.lat) && isFinite(selectedHazard.lat) &&
+        typeof selectedHazard.lng === 'number' && !isNaN(selectedHazard.lng) && isFinite(selectedHazard.lng) && mapRef.current) {
+      try {
+        mapRef.current.flyTo([selectedHazard.lat, selectedHazard.lng], 14, {
+          duration: 1.5
+        });
+      } catch (err) {
+        console.warn('Map flyTo error:', err);
+      }
     }
 
   }, [hazards, activeFilter, selectedHazard]);
@@ -201,8 +215,15 @@ export const HazardMap: React.FC<HazardMapProps> = ({
 
     if (results.length > 0 && mapRef.current) {
       const first = results[0];
-      mapRef.current.flyTo([first.lat, first.lng], 14, { duration: 1.5 });
-      setClickedCoords({ lat: first.lat, lng: first.lng, address: first.formattedAddress });
+      if (typeof first.lat === 'number' && !isNaN(first.lat) && isFinite(first.lat) &&
+          typeof first.lng === 'number' && !isNaN(first.lng) && isFinite(first.lng)) {
+        try {
+          mapRef.current.flyTo([first.lat, first.lng], 14, { duration: 1.5 });
+        } catch (err) {
+          console.warn('Map flyTo error:', err);
+        }
+        setClickedCoords({ lat: first.lat, lng: first.lng, address: first.formattedAddress });
+      }
     }
   };
 

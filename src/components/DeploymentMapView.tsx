@@ -41,16 +41,23 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
   } | null>(null);
 
   // Center map around Wayanad / City coordinates
-  const centerLat = state.zones[0]?.lat || 11.5284;
-  const centerLng = state.zones[0]?.lng || 76.1437;
+  const centerLat = (state?.zones?.[0]?.lat && !isNaN(state.zones[0].lat) && isFinite(state.zones[0].lat))
+    ? state.zones[0].lat
+    : 11.5284;
+  const centerLng = (state?.zones?.[0]?.lng && !isNaN(state.zones[0].lng) && isFinite(state.zones[0].lng))
+    ? state.zones[0].lng
+    : 76.1437;
 
   useEffect(() => {
     if (!mapRef.current) return;
 
+    const safeCenterLat = (!isNaN(centerLat) && isFinite(centerLat)) ? centerLat : 11.5284;
+    const safeCenterLng = (!isNaN(centerLng) && isFinite(centerLng)) ? centerLng : 76.1437;
+
     // Initialize Leaflet map if not already created
     if (!leafletMapInstance.current) {
       const map = L.map(mapRef.current, {
-        center: [centerLat, centerLng],
+        center: [safeCenterLat, safeCenterLng],
         zoom: 12,
         zoomControl: false
       });
@@ -65,9 +72,16 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
       }).addTo(map);
 
       leafletMapInstance.current = map;
+    } else {
+      try {
+        leafletMapInstance.current.setView([safeCenterLat, safeCenterLng], leafletMapInstance.current.getZoom() || 12);
+      } catch (err) {
+        console.warn('Map setView error:', err);
+      }
     }
 
     const map = leafletMapInstance.current;
+    if (!map) return;
 
     // Clear existing layers except base tile layer
     map.eachLayer((layer) => {
@@ -112,13 +126,16 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
     };
 
     // 1. Plot Inundated City Zones (Circles + Markers)
-    if (showInundatedZones) {
+    if (showInundatedZones && state?.zones) {
       state.zones.forEach((zone) => {
+        if (typeof zone.lat !== 'number' || isNaN(zone.lat) || !isFinite(zone.lat) ||
+            typeof zone.lng !== 'number' || isNaN(zone.lng) || !isFinite(zone.lng)) return;
+
         const isCritical = zone.riskLevel === 'critical' || zone.riskLevel === 'severe';
         const color = isCritical ? '#ef4444' : '#06b6d4';
 
         // Inundation Circle Radius scaled by water depth
-        const circleRadius = Math.max(300, zone.currentWaterDepthMeters * 600);
+        const circleRadius = Math.max(300, (zone.currentWaterDepthMeters || 0.5) * 600);
 
         L.circle([zone.lat, zone.lng], {
           color,
@@ -129,15 +146,15 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
         }).addTo(map);
 
         const marker = L.marker([zone.lat, zone.lng], {
-          icon: createCustomMarker('zone', zone.name.split(' ')[0], zone.riskLevel)
+          icon: createCustomMarker('zone', (zone.name || 'Sector').split(' ')[0], zone.riskLevel)
         }).addTo(map);
 
         marker.on('click', () => {
           setSelectedMarkerInfo({
             title: zone.name,
             type: 'City Zone',
-            status: `${zone.status.toUpperCase()} (${zone.riskLevel.toUpperCase()} RISK)`,
-            details: `Water Depth: ${zone.currentWaterDepthMeters}m | Elevation: ${zone.elevationMeters}m | Population: ${zone.populationDensity.toLocaleString()} citizens`,
+            status: `${(zone.status || 'Active').toUpperCase()} (${(zone.riskLevel || 'Normal').toUpperCase()} RISK)`,
+            details: `Water Depth: ${zone.currentWaterDepthMeters}m | Elevation: ${zone.elevationMeters}m | Population: ${(zone.populationDensity || 0).toLocaleString()} citizens`,
             coordinates: [zone.lat, zone.lng]
           });
         });
@@ -150,26 +167,26 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
         {
           id: 'ndrf-1',
           name: 'NDRF Alpha Team 04',
-          lat: centerLat + 0.002,
-          lng: centerLng - 0.003,
+          lat: safeCenterLat + 0.002,
+          lng: safeCenterLng - 0.003,
           status: 'Active Evacuation & Boat Patrol',
-          boats: state.resources.boatsAllocated,
-          rescueTeams: state.resources.rescueTeamsAllocated
+          boats: state?.resources?.boatsAllocated || 8,
+          rescueTeams: state?.resources?.rescueTeamsAllocated || 6
         },
         {
           id: 'ndrf-2',
           name: 'NDRF Bravo Heavy Recon',
-          lat: centerLat + 0.008,
-          lng: centerLng + 0.007,
+          lat: safeCenterLat + 0.008,
+          lng: safeCenterLng + 0.007,
           status: 'Debris Flow Clearance & Dewatering',
-          boats: Math.max(1, Math.floor(state.resources.boatsAllocated / 2)),
+          boats: Math.max(1, Math.floor((state?.resources?.boatsAllocated || 8) / 2)),
           rescueTeams: 4
         },
         {
           id: 'ndrf-3',
           name: 'NDRF Charlie Airborne Unit',
-          lat: centerLat - 0.006,
-          lng: centerLng + 0.002,
+          lat: safeCenterLat - 0.006,
+          lng: safeCenterLng + 0.002,
           status: 'Airborne Cargo Drop & Sandbagging',
           boats: 0,
           rescueTeams: 6
@@ -177,6 +194,9 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
       ];
 
       ndrfDeployments.forEach((unit) => {
+        if (typeof unit.lat !== 'number' || isNaN(unit.lat) || !isFinite(unit.lat) ||
+            typeof unit.lng !== 'number' || isNaN(unit.lng) || !isFinite(unit.lng)) return;
+
         const marker = L.marker([unit.lat, unit.lng], {
           icon: createCustomMarker('ndrf', unit.name, 'Active')
         }).addTo(map);
@@ -186,7 +206,7 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
             title: unit.name,
             type: 'NDRF Rescue Unit',
             status: unit.status,
-            details: `Allocated Boats: ${unit.boats} | Rescue Personnel: ${unit.rescueTeams} Teams | Sandbags Deployed: ${state.resources.sandbagsAllocated}`,
+            details: `Allocated Boats: ${unit.boats} | Rescue Personnel: ${unit.rescueTeams} Teams | Sandbags Deployed: ${state?.resources?.sandbagsAllocated || 1500}`,
             coordinates: [unit.lat, unit.lng]
           });
         });
@@ -199,27 +219,30 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
         {
           id: 'amb-1',
           name: 'ICU Ambulance #101',
-          lat: centerLat - 0.003,
-          lng: centerLng + 0.005,
-          status: 'Transporting Triage Patients to Meppadi Hospital'
+          lat: safeCenterLat - 0.003,
+          lng: safeCenterLng + 0.005,
+          status: 'Transporting Triage Patients to Hospital Base'
         },
         {
           id: 'amb-2',
           name: 'Mobile Trauma Unit #102',
-          lat: centerLat + 0.012,
-          lng: centerLng - 0.008,
-          status: 'On Standby at Chooralmala Ridge Corridor'
+          lat: safeCenterLat + 0.012,
+          lng: safeCenterLng - 0.008,
+          status: 'On Standby at Regional High Ridge Corridor'
         },
         {
           id: 'amb-3',
           name: 'Rapid Response Amb #103',
-          lat: centerLat + 0.018,
-          lng: centerLng + 0.001,
-          status: 'Patrolling Kalpetta Evacuation Sector'
+          lat: safeCenterLat + 0.018,
+          lng: safeCenterLng + 0.001,
+          status: 'Patrolling Main Evacuation Sector'
         }
       ];
 
       ambulanceDeployments.forEach((amb) => {
+        if (typeof amb.lat !== 'number' || isNaN(amb.lat) || !isFinite(amb.lat) ||
+            typeof amb.lng !== 'number' || isNaN(amb.lng) || !isFinite(amb.lng)) return;
+
         const marker = L.marker([amb.lat, amb.lng], {
           icon: createCustomMarker('ambulance', amb.name, 'Emergency')
         }).addTo(map);
@@ -229,7 +252,7 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
             title: amb.name,
             type: 'Ambulance',
             status: amb.status,
-            details: `Total Ambulances Allocated: ${state.resources.ambulancesAllocated}/${state.resources.ambulancesRequired} Units | Direct Hospital Link Active`,
+            details: `Total Ambulances Allocated: ${state?.resources?.ambulancesAllocated || 12}/${state?.resources?.ambulancesRequired || 15} Units | Direct Hospital Link Active`,
             coordinates: [amb.lat, amb.lng]
           });
         });
@@ -242,30 +265,33 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
         {
           id: 'shelter-1',
           name: 'St. Joseph High Ridge Relief Center',
-          lat: centerLat + 0.022,
-          lng: centerLng - 0.015,
-          capacity: state.resources.sheltersCapacityAllocated,
+          lat: safeCenterLat + 0.022,
+          lng: safeCenterLng - 0.015,
+          capacity: state?.resources?.sheltersCapacityAllocated || 1200,
           status: 'Safe High Ground Intake Active'
         },
         {
           id: 'shelter-2',
-          name: 'Meppadi Community Relief Shelter',
-          lat: centerLat + 0.015,
-          lng: centerLng - 0.002,
+          name: 'Civic Community Relief Shelter',
+          lat: safeCenterLat + 0.015,
+          lng: safeCenterLng - 0.002,
           capacity: 450,
           status: 'Intake Active (Food & Water Stocks 100%)'
         },
         {
           id: 'shelter-3',
-          name: 'Kalpetta District Emergency Shelter',
-          lat: centerLat + 0.035,
-          lng: centerLng - 0.020,
+          name: 'District Emergency Central Shelter',
+          lat: safeCenterLat + 0.035,
+          lng: safeCenterLng - 0.020,
           capacity: 800,
           status: 'Primary Regional Refuge Base'
         }
       ];
 
       shelters.forEach((shelter) => {
+        if (typeof shelter.lat !== 'number' || isNaN(shelter.lat) || !isFinite(shelter.lat) ||
+            typeof shelter.lng !== 'number' || isNaN(shelter.lng) || !isFinite(shelter.lng)) return;
+
         const marker = L.marker([shelter.lat, shelter.lng], {
           icon: createCustomMarker('shelter', shelter.name.split(' ')[0], 'Safe')
         }).addTo(map);
@@ -283,19 +309,25 @@ export const DeploymentMapView: React.FC<Props> = ({ state }) => {
     }
 
     // 5. Draw Evacuation Corridors as Polylines
-    if (showEvacuationCorridors && state.routes && state.routes.length > 0) {
+    if (showEvacuationCorridors && state?.routes && state.routes.length > 0) {
       state.routes.forEach((route) => {
         if (route.waypoints && route.waypoints.length > 1) {
-          const latLngs = route.waypoints.map((wp) => [wp.lat, wp.lng] as [number, number]);
-          const isSafe = route.status === 'safe';
-          const strokeColor = isSafe ? '#10b981' : route.status === 'caution' ? '#f59e0b' : '#ef4444';
+          const latLngs = route.waypoints
+            .filter((wp) => typeof wp.lat === 'number' && !isNaN(wp.lat) && isFinite(wp.lat) &&
+                            typeof wp.lng === 'number' && !isNaN(wp.lng) && isFinite(wp.lng))
+            .map((wp) => [wp.lat, wp.lng] as [number, number]);
 
-          L.polyline(latLngs, {
-            color: strokeColor,
-            weight: 4,
-            dashArray: isSafe ? undefined : '8, 8',
-            opacity: 0.8
-          }).addTo(map);
+          if (latLngs.length > 1) {
+            const isSafe = route.status === 'safe';
+            const strokeColor = isSafe ? '#10b981' : route.status === 'caution' ? '#f59e0b' : '#ef4444';
+
+            L.polyline(latLngs, {
+              color: strokeColor,
+              weight: 4,
+              dashArray: isSafe ? undefined : '8, 8',
+              opacity: 0.8
+            }).addTo(map);
+          }
         }
       });
     }

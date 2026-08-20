@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FloodPredictionModelOutput, SituationReport } from '../types';
 import { generateSituationReport } from './PredictionEngine';
 import { Cpu, Activity, BarChart3, TrendingUp, Layers, RefreshCw, AlertTriangle, CheckCircle2, Sparkles, FileText, Copy, Check, Download, Radio, ShieldCheck, MapPin, AlertCircle } from 'lucide-react';
+import { copyToClipboard } from '../utils/clipboard';
 
 interface Props {
   prediction: FloodPredictionModelOutput;
@@ -31,9 +32,12 @@ export const AIFloodPrediction: React.FC<Props> = ({ prediction, onRunPrediction
 
   const handleCopyReport = () => {
     if (situationReport?.fullMarkdownReport) {
-      navigator.clipboard.writeText(situationReport.fullMarkdownReport);
-      setCopiedReport(true);
-      setTimeout(() => setCopiedReport(false), 2000);
+      copyToClipboard(situationReport.fullMarkdownReport).then(success => {
+        if (success) {
+          setCopiedReport(true);
+          setTimeout(() => setCopiedReport(false), 2000);
+        }
+      });
     }
   };
 

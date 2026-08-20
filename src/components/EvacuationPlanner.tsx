@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShieldAlert, CheckSquare, Square, Volume2, Copy, Check, MapPin, Radio, Compass, RefreshCw } from 'lucide-react';
 import { HazardType } from '../types';
 import { LocalEmergencyServices } from './LocalEmergencyServices';
+import { copyToClipboard as safeCopyToClipboard } from '../utils/clipboard';
 
 interface EvacuationPlanResult {
   location: string;
@@ -84,9 +85,12 @@ export const EvacuationPlanner: React.FC = () => {
   };
 
   const copyToClipboard = (text: string, langKey: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedLang(langKey);
-    setTimeout(() => setCopiedLang(null), 2000);
+    safeCopyToClipboard(text).then(success => {
+      if (success) {
+        setCopiedLang(langKey);
+        setTimeout(() => setCopiedLang(null), 2000);
+      }
+    });
   };
 
   return (

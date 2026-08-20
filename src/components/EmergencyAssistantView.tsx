@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { DigitalTwinState } from '../types';
 import { DISASTER_QA_BANK, findMatchingQA, formatStructuredQAResponse } from '../data/disasterQABank';
 import { ResQEmblem } from './ResQEmblem';
+import { ChatDisasterVisualizer, VisualizerTab } from './ChatDisasterVisualizer';
 import {
   MessageSquare,
   Volume2,
@@ -23,7 +24,10 @@ import {
   Database,
   ExternalLink,
   LifeBuoy,
-  MapPin
+  MapPin,
+  BarChart3,
+  TrendingUp,
+  Activity
 } from 'lucide-react';
 
 interface Props {
@@ -393,6 +397,29 @@ export const EmergencyAssistantView: React.FC<Props> = ({
           </div>
         </div>
 
+      </div>
+
+      {/* Interactive Visual Graphs & Bar Charts Section */}
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex items-center space-x-2 text-cyan-400 font-bold text-sm">
+            <BarChart3 className="w-4 h-4 text-cyan-400" />
+            <span>Citizen-Accessible Disaster Visual Analytics (Graphs & Bar Charts)</span>
+          </div>
+          <span className="text-[10px] font-mono text-cyan-300 bg-cyan-950/80 px-2.5 py-1 rounded-full border border-cyan-800/80">
+            Real-time Digital Twin Telemetry
+          </span>
+        </div>
+
+        <p className="text-xs text-slate-400">
+          Simplified graphical representations designed for normal citizens to easily understand flood depths, surge trends, deployed rescue boats, evacuation route status, and actionable safety instructions.
+        </p>
+
+        <ChatDisasterVisualizer
+          digitalTwinState={digitalTwinState}
+          initialTab="depth_bars"
+          onSelectPrompt={(p) => handleSendMessage(p)}
+        />
       </div>
     </div>
   );

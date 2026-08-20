@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PredictionRequest, PredictionResult, HazardType, SituationReport } from '../types';
 import { PRESET_LOCATIONS } from '../data/mockHazards';
 import { Cpu, Search, MapPin, AlertCircle, Clock, ShieldCheck, Activity, BarChart3, History, CheckCircle2, ChevronRight, Zap, RefreshCw, Flame, Wind, Waves, Mountain, FileText, Sparkles, Copy, Check, Download, Radio } from 'lucide-react';
+import { copyToClipboard } from '../utils/clipboard';
 
 /**
  * Uses Gemini API (server-side via /api/situation-report) to summarize technical flood prediction results
@@ -75,9 +76,12 @@ export const PredictionEngine: React.FC<PredictionEngineProps> = ({
 
   const handleCopyReport = () => {
     if (situationReport?.fullMarkdownReport) {
-      navigator.clipboard.writeText(situationReport.fullMarkdownReport);
-      setCopiedReport(true);
-      setTimeout(() => setCopiedReport(false), 2000);
+      copyToClipboard(situationReport.fullMarkdownReport).then(success => {
+        if (success) {
+          setCopiedReport(true);
+          setTimeout(() => setCopiedReport(false), 2000);
+        }
+      });
     }
   };
 

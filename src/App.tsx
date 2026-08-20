@@ -7,6 +7,7 @@ import { EvacuationOptimizer } from './components/EvacuationOptimizer';
 import { MultiAgentCoordination } from './components/MultiAgentCoordination';
 import { ResourcePlanner } from './components/ResourcePlanner';
 import { ExplainableAIPanel } from './components/ExplainableAIPanel';
+import { AlertCenter } from './components/AlertCenter';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { EmergencyAssistantView } from './components/EmergencyAssistantView';
 import { GroundTruthFeedbackSidebar } from './components/GroundTruthFeedbackSidebar';
@@ -227,6 +228,13 @@ export default function App() {
         {activeTab === 'xai' && (
           <ExplainableAIPanel
             prediction={twinState.prediction}
+          />
+        )}
+
+        {activeTab === 'alerts' && (
+          <AlertCenter
+            digitalTwinState={twinState}
+            onOpenNotificationsModal={() => setIsNotificationsOpen(true)}
           />
         )}
 

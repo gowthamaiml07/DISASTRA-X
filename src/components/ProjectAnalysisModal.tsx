@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Cpu, Layers, ShieldCheck, FileText, Bot, Navigation, Truck, Sparkles, CheckCircle2, ArrowRight, Activity, Code2, Flame, Droplets, Zap, ChevronRight, Share2, Copy, Check } from 'lucide-react';
+import { copyToClipboard } from '../utils/clipboard';
 
 interface Props {
   isOpen: boolean;
@@ -13,9 +14,12 @@ export const ProjectAnalysisModal: React.FC<Props> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const handleCopy = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedCode(label);
-    setTimeout(() => setCopiedCode(null), 2000);
+    copyToClipboard(text).then(success => {
+      if (success) {
+        setCopiedCode(label);
+        setTimeout(() => setCopiedCode(null), 2000);
+      }
+    });
   };
 
   return (

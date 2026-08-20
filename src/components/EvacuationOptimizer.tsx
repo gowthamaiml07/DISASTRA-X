@@ -5,6 +5,7 @@ import { SafetyNavigation } from './SafetyNavigation';
 import { RouteEfficiencyChart } from './RouteEfficiencyChart';
 import { LocalEmergencyServices } from './LocalEmergencyServices';
 import { RouteTravelTimeSparkline } from './RouteTravelTimeSparkline';
+import { copyToClipboard } from '../utils/clipboard';
 
 interface Props {
   routes: EvacuationRoute[];
@@ -99,9 +100,12 @@ export const EvacuationOptimizer: React.FC<Props> = ({ routes, onOptimizeRoutes,
   };
 
   const handleCopyGMapLink = (url: string) => {
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+    copyToClipboard(url).then(success => {
+      if (success) {
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2000);
+      }
+    });
   };
 
   return (

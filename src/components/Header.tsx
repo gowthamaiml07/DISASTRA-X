@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Waves, Cpu, Navigation, Bot, Truck, FileText, LayoutDashboard, Sparkles, MessageSquare, CloudRain, Download, MapPin, Gauge, Volume2, BookOpen, Bell, Radio, Send, ShieldAlert } from 'lucide-react';
+import { Waves, Cpu, Navigation, Bot, Truck, FileText, LayoutDashboard, Sparkles, MessageSquare, CloudRain, Download, MapPin, Gauge, Volume2, BookOpen, Bell, Radio, Send, ShieldAlert, Mail } from 'lucide-react';
 import { DigitalTwinState } from '../types';
 import { LiveStatusReader } from './LiveStatusReader';
 import { AppLogo } from './AppLogo';
@@ -143,8 +143,9 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'weather', label: '2. Weather & Water Radar', title: 'Live rainfall, wind, river flow, and sensor telemetry', icon: CloudRain },
     { id: 'routes', label: '3. Safe Evacuation Paths', title: 'Optimal emergency evacuation routes avoiding flooded roads', icon: Navigation },
     { id: 'resources', label: '4. Relief Equipment & Boats', title: 'Allocation planner for rescue boats, water pumps, and sandbags', icon: Truck },
-    { id: 'dashboard', label: '5. Disaster Analytics', title: 'Key disaster metrics, historical flood comparisons, and trends', icon: LayoutDashboard },
-    { id: 'chatbot', label: '6. ResQ-AI', title: 'Interactive ResQ-AI disaster intelligence with live internet search grounding', icon: MessageSquare }
+    { id: 'alerts', label: '5. Emergency Alert Center', title: 'DISASTRA-X AI Emergency Alert & Disaster Broadcast Engine (Multi-Channel/Telecom/GIS)', icon: Radio },
+    { id: 'dashboard', label: '6. Disaster Analytics', title: 'Key disaster metrics, historical flood comparisons, and trends', icon: LayoutDashboard },
+    { id: 'chatbot', label: '7. ResQ-AI', title: 'Interactive ResQ-AI disaster intelligence with live internet search grounding', icon: MessageSquare }
   ];
 
   return (
@@ -171,14 +172,11 @@ export const Header: React.FC<HeaderProps> = ({
             {onOpenNotifications && (
               <button
                 onClick={onOpenNotifications}
-                className="h-8 bg-gradient-to-r from-red-950 via-red-900 to-rose-950 hover:from-red-900 hover:to-rose-900 text-red-100 border border-red-500/80 px-3 rounded-lg text-xs font-mono font-bold flex items-center space-x-1.5 cursor-pointer transition shadow-md hover:shadow-red-900/40"
-                title={`Open Disaster SMS Sender (Default: ${defaultPhone})`}
+                className="h-8 bg-gradient-to-r from-red-950 via-red-900 to-rose-950 hover:from-red-900 hover:to-rose-900 text-red-100 border border-red-500/80 px-3 rounded-lg text-xs font-mono font-bold flex items-center space-x-1.5 cursor-pointer transition shadow-md hover:shadow-red-900/40 group"
+                title="Open Emergency D-Alert Email Dispatcher"
               >
-                <Send className="w-3.5 h-3.5 text-red-400 animate-pulse" />
-                <span className="font-extrabold">🚨 Send Disaster SMS</span>
-                <span className="hidden md:inline text-[10px] bg-red-950 text-red-300 border border-red-700 px-1.5 py-0.2 rounded font-normal">
-                  To: {defaultPhone}
-                </span>
+                <Mail className="w-3.5 h-3.5 text-red-400 animate-pulse" />
+                <span className="font-extrabold">🚨 D-Alert Email</span>
               </button>
             )}
 

@@ -23,6 +23,7 @@ import {
 import jsPDF from 'jspdf';
 import { DigitalTwinState } from '../types';
 import { generateEOCExecutivePDFReport } from '../utils/eocPdfGenerator';
+import { copyToClipboard } from '../utils/clipboard';
 
 interface DataExportModalProps {
   isOpen: boolean;
@@ -187,9 +188,12 @@ export const DataExportModal: React.FC<DataExportModalProps> = ({
 
   const handleCopyClipboard = () => {
     const content = exportFormat === 'json' ? jsonString : csvString;
-    navigator.clipboard.writeText(content);
-    setCopiedToClipboard(true);
-    setTimeout(() => setCopiedToClipboard(false), 3000);
+    copyToClipboard(content).then(success => {
+      if (success) {
+        setCopiedToClipboard(true);
+        setTimeout(() => setCopiedToClipboard(false), 3000);
+      }
+    });
   };
 
   return (

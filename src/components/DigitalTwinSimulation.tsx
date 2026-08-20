@@ -206,10 +206,10 @@ export const DigitalTwinSimulation: React.FC<Props> = ({ state, onStateChange, o
             <button
               onClick={onOpenNotifications}
               className="px-3.5 py-1.5 rounded-xl font-bold bg-gradient-to-r from-red-950 to-rose-900 hover:from-red-900 hover:to-rose-800 border border-red-500/80 text-red-100 flex items-center space-x-1.5 cursor-pointer transition shadow-md"
-              title="Trigger 1-Click Disaster SMS Alert using Prebuilt Structure"
+              title="Trigger 1-Click D-Alert Email using Prebuilt Structure"
             >
               <Send className="w-3.5 h-3.5 text-red-400 animate-pulse" />
-              <span>🚨 1-Click Disaster SMS</span>
+              <span>🚨 1-Click D-Alert Email</span>
             </button>
           )}
           <button
