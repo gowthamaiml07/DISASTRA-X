@@ -107,7 +107,7 @@ export const AlertTicker: React.FC<AlertTickerProps> = ({
   const normalMessages = [
     `🟢 TELEMETRY SYSTEM NOMINAL IN ${state.cityName.toUpperCase()}: Flood Risk ${calculatedFloodRiskPercent}% (Severity: ${severityLevel.toUpperCase()})`,
     `🌧️ Monsoon Rainfall Rate: ${state.rainIntensityFactor}x | River Discharge: ${state.riverDischargeRate} m³/s`,
-    `🛡️ Digital Twin Active Monitoring Mode: All Micro-Sensors Operational across ${state.zones.length} Zones`
+    `🛡️ DISASTER-X Active Monitoring Mode: All Micro-Sensors Operational across ${state.zones.length} Zones`
   ];
 
   const messagesToDisplay = severityLevel === 'Critical' || severityLevel === 'High' ? criticalAlertMessages : normalMessages;

@@ -560,7 +560,7 @@ export const RainfallWaterLevelChart: React.FC<Props> = ({
           </span>
         </div>
         <span className="text-cyan-400 font-bold shrink-0">
-          Source: Digital Twin Hydrological Physics Model &amp; Live Telemetry
+          Source: DISASTER-X Hydrological Physics Model &amp; Live Telemetry
         </span>
       </div>
     </div>

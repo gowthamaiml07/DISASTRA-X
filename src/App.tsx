@@ -7,7 +7,6 @@ import { EvacuationOptimizer } from './components/EvacuationOptimizer';
 import { MultiAgentCoordination } from './components/MultiAgentCoordination';
 import { ResourcePlanner } from './components/ResourcePlanner';
 import { ExplainableAIPanel } from './components/ExplainableAIPanel';
-import { AlertCenter } from './components/AlertCenter';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { EmergencyAssistantView } from './components/EmergencyAssistantView';
 import { GroundTruthFeedbackSidebar } from './components/GroundTruthFeedbackSidebar';
@@ -93,7 +92,7 @@ export default function App() {
 
   // Reset state to initial default and clear localStorage cache
   const handleResetSessionState = () => {
-    if (window.confirm('Reset digital twin session data to original default state?')) {
+    if (window.confirm('Reset DISASTER-X session data to original default state?')) {
       try {
         localStorage.removeItem(LOCAL_STORAGE_KEY);
       } catch (err) {
@@ -228,13 +227,6 @@ export default function App() {
         {activeTab === 'xai' && (
           <ExplainableAIPanel
             prediction={twinState.prediction}
-          />
-        )}
-
-        {activeTab === 'alerts' && (
-          <AlertCenter
-            digitalTwinState={twinState}
-            onOpenNotificationsModal={() => setIsNotificationsOpen(true)}
           />
         )}
 

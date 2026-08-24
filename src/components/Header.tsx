@@ -24,7 +24,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
-  cityName = 'City Flooding Digital Twin (CFDT)',
+  cityName = 'DISASTER-X Flood Intelligence',
   overallRisk = 'critical',
   digitalTwinState,
   currentTheme = 'dark',
@@ -143,9 +143,8 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'weather', label: '2. Weather & Water Radar', title: 'Live rainfall, wind, river flow, and sensor telemetry', icon: CloudRain },
     { id: 'routes', label: '3. Safe Evacuation Paths', title: 'Optimal emergency evacuation routes avoiding flooded roads', icon: Navigation },
     { id: 'resources', label: '4. Relief Equipment & Boats', title: 'Allocation planner for rescue boats, water pumps, and sandbags', icon: Truck },
-    { id: 'alerts', label: '5. Emergency Alert Center', title: 'DISASTRA-X AI Emergency Alert & Disaster Broadcast Engine (Multi-Channel/Telecom/GIS)', icon: Radio },
-    { id: 'dashboard', label: '6. Disaster Analytics', title: 'Key disaster metrics, historical flood comparisons, and trends', icon: LayoutDashboard },
-    { id: 'chatbot', label: '7. ResQ-AI', title: 'Interactive ResQ-AI disaster intelligence with live internet search grounding', icon: MessageSquare }
+    { id: 'dashboard', label: '5. Disaster Analytics', title: 'Key disaster metrics, historical flood comparisons, and trends', icon: LayoutDashboard },
+    { id: 'chatbot', label: '6. ResQ-AI', title: 'Interactive ResQ-AI disaster intelligence with live internet search grounding', icon: MessageSquare }
   ];
 
   return (
@@ -191,7 +190,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 onClick={onOpenExport}
                 className="h-8 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 rounded-lg text-xs font-mono font-bold flex items-center space-x-1.5 cursor-pointer transition shadow-sm"
-                title="Export Digital Twin Telemetry & Disaster Data"
+                title="Export DISASTER-X Telemetry & Disaster Data"
               >
                 <Download className="w-3.5 h-3.5 text-blue-400" />
                 <span className="hidden sm:inline">Export Data</span>

@@ -107,7 +107,7 @@ export const LiveStatusReader: React.FC<LiveStatusReaderProps> = ({ state, class
         script += `All city sectors are currently within manageable thresholds. `;
       }
 
-      script += `Digital Twin sensors remain active.`;
+      script += `DISASTER-X sensors remain active.`;
     }
 
     return { text: script, isEmergency };

@@ -42,10 +42,12 @@ import {
   TrendingUp,
   Activity,
   Layers,
-  Droplets
+  Droplets,
+  FileText
 } from 'lucide-react';
 import { DigitalTwinState } from '../types';
 import { DISASTER_QA_BANK, findMatchingQA, formatStructuredQAResponse } from '../data/disasterQABank';
+import { generateResQChatFeedDataPDF } from '../utils/eocPdfGenerator';
 
 interface Message {
   id: string;
@@ -314,23 +316,54 @@ export const AIChatbotModal: React.FC<Props> = ({
   const [showTopVisualizer, setShowTopVisualizer] = useState<boolean>(false);
   const [topVisualTab, setTopVisualTab] = useState<VisualizerTab>('depth_bars');
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
   const streamingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const fullTextRef = useRef<string>('');
+  const [isUserScrolledUp, setIsUserScrolledUp] = useState<boolean>(false);
+  const isUserScrolledUpRef = useRef<boolean>(false);
+  const prevMessagesLengthRef = useRef<number>(0);
 
-  // Auto scroll to bottom
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  // Monitor scroll position inside the messages container so users can freely scroll up to inspect text
+  const handleContainerScroll = () => {
+    if (!scrollContainerRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+    // If distance from bottom is greater than 45px, user has scrolled up to inspect text
+    const distFromBottom = scrollHeight - scrollTop - clientHeight;
+    const scrolledUp = distFromBottom > 45;
+    setIsUserScrolledUp(scrolledUp);
+    isUserScrolledUpRef.current = scrolledUp;
+  };
+
+  // Safe smooth scroll to bottom with intent reset
+  const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
+    isUserScrolledUpRef.current = false;
+    setIsUserScrolledUp(false);
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({
+        top: scrollContainerRef.current.scrollHeight,
+        behavior
+      });
+    } else if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior });
+    }
   };
 
   useEffect(() => {
     if (isOpen) {
-      scrollToBottom();
+      // Auto-scroll when user sends a new message or first opens the chat
+      if (messages.length !== prevMessagesLengthRef.current) {
+        const lastMsg = messages[messages.length - 1];
+        if (lastMsg && lastMsg.role === 'user') {
+          scrollToBottom('smooth');
+        }
+        prevMessagesLengthRef.current = messages.length;
+      }
       textareaRef.current?.focus();
     }
-  }, [messages, isOpen]);
+  }, [messages.length, isOpen]);
 
   // Clean up streaming on unmount
   useEffect(() => {
@@ -534,7 +567,10 @@ export const AIChatbotModal: React.FC<Props> = ({
         )
       );
 
-      scrollToBottom();
+      // Only auto-scroll down if the user hasn't scrolled up to read text
+      if (!isUserScrolledUpRef.current && scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+      }
     }, 14);
   };
 
@@ -546,6 +582,10 @@ export const AIChatbotModal: React.FC<Props> = ({
     if (!customPrompt) {
       setInput('');
     }
+
+    // Reset scroll-up flag on new user message so user is brought to latest conversation
+    isUserScrolledUpRef.current = false;
+    setIsUserScrolledUp(false);
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -612,7 +652,7 @@ export const AIChatbotModal: React.FC<Props> = ({
           url: "https://mausam.imd.gov.in"
         },
         {
-          title: "Disaster Digital Twin Knowledge Base",
+          title: "DISASTER-X Knowledge Base",
           url: "https://www.gdacs.org"
         }
       ];
@@ -705,7 +745,7 @@ export const AIChatbotModal: React.FC<Props> = ({
             {/* Visualizer Toggle Button */}
             <button
               onClick={() => setShowTopVisualizer(!showTopVisualizer)}
-              title="Toggle Live Visual Graphs & Digital Twin Analytics"
+              title="Toggle Live Visual Graphs & DISASTER-X Analytics"
               className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer ${
                 showTopVisualizer
                   ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-[0_0_12px_rgba(6,182,212,0.25)]'
@@ -768,7 +808,11 @@ export const AIChatbotModal: React.FC<Props> = ({
         )}
 
         {/* Gemini Chat Scrollable Message Stream */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6 scrollbar-thin scrollbar-thumb-[#282a2c]">
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleContainerScroll}
+          className="relative flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6 scrollbar-thin scrollbar-thumb-[#282a2c]"
+        >
           
           {/* Gemini Clean Welcome State with Categorized Question Cards */}
           {messages.length === 0 && (
@@ -916,17 +960,45 @@ export const AIChatbotModal: React.FC<Props> = ({
                           ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 mb-3 text-[#dedede]">{children}</ol>,
                           li: ({ children }) => <li className="leading-relaxed pl-1">{children}</li>,
                           strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-                          a: ({ href, children }) => (
-                            <a
-                              href={href}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center space-x-1 text-blue-400 hover:text-blue-300 underline font-medium"
-                            >
-                              <span>{children}</span>
-                              <ExternalLink className="w-3.5 h-3.5 inline ml-0.5" />
-                            </a>
-                          ),
+                          a: ({ href, children }) => {
+                            const isGoogleMaps = href?.includes('google.com/maps') || href?.includes('maps.google') || href?.includes('maps/dir');
+                            if (isGoogleMaps) {
+                              return (
+                                <span className="block my-2.5">
+                                  <a
+                                    href={href}
+                                    target="_blank"
+                                    rel="noreferrer noopener"
+                                    className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 border-2 border-emerald-500/70 hover:border-emerald-400 text-white hover:text-emerald-200 font-semibold text-xs sm:text-sm shadow-xl shadow-emerald-950/80 hover:shadow-emerald-500/30 transition-all duration-200 group no-underline cursor-pointer"
+                                  >
+                                    <span className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 group-hover:scale-110 transition-transform shrink-0">
+                                      <Navigation className="w-4 h-4 text-emerald-400" />
+                                    </span>
+                                    <span className="flex flex-col text-left">
+                                      <span className="text-[10px] text-emerald-400 font-mono font-bold tracking-wider uppercase flex items-center gap-1">
+                                        <MapPin className="w-3 h-3 text-emerald-400 inline" /> Live Google Maps Navigation
+                                      </span>
+                                      <span className="text-white group-hover:text-emerald-100 transition-colors font-medium">
+                                        {children || 'Open Safe Evacuation Route in Google Maps'}
+                                      </span>
+                                    </span>
+                                    <ExternalLink className="w-4 h-4 text-emerald-400 ml-2 shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                                  </a>
+                                </span>
+                              );
+                            }
+                            return (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="inline-flex items-center space-x-1 text-blue-400 hover:text-blue-300 underline font-medium"
+                              >
+                                <span>{children}</span>
+                                <ExternalLink className="w-3.5 h-3.5 inline ml-0.5" />
+                              </a>
+                            );
+                          },
                           blockquote: ({ children }) => (
                             <blockquote className="border-l-4 border-blue-500/60 pl-3 py-1 text-zinc-300 italic my-2 bg-blue-950/20 rounded-r-lg">
                               {children}
@@ -1041,6 +1113,27 @@ export const AIChatbotModal: React.FC<Props> = ({
                           )}
                         </button>
 
+                        {/* Export Live Feed Data Report PDF */}
+                        <button
+                          onClick={() => {
+                            const prevUserMsg = messages
+                              .slice(0, messages.findIndex(m => m.id === msg.id))
+                              .reverse()
+                              .find(m => m.role === 'user');
+                            generateResQChatFeedDataPDF(
+                              digitalTwinState,
+                              prevUserMsg ? prevUserMsg.content : 'Live Disaster Intelligence Inquiry',
+                              msg.content
+                            );
+                          }}
+                          title="Generate and download verified PDF Live Feed & Disaster Telemetry Report"
+                          disabled={msg.isStreaming}
+                          className="px-2.5 py-1 hover:text-emerald-300 hover:bg-emerald-950/40 rounded-lg transition cursor-pointer flex items-center space-x-1.5 text-xs text-zinc-300 border border-transparent hover:border-emerald-500/40"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>PDF Report</span>
+                        </button>
+
                         {/* Like & Dislike */}
                         <button
                           onClick={() => setLikedMap(prev => ({ ...prev, [msg.id]: true }))}
@@ -1096,6 +1189,31 @@ export const AIChatbotModal: React.FC<Props> = ({
 
           <div ref={messagesEndRef} />
         </div>
+
+        {/* Floating Scroll to Bottom / Jump to Latest Streaming Response Button */}
+        {isUserScrolledUp && (
+          <div className="absolute bottom-28 sm:bottom-32 right-6 sm:right-10 z-30 animate-in fade-in slide-in-from-bottom-2 duration-200">
+            <button
+              onClick={() => scrollToBottom('smooth')}
+              className={`px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer backdrop-blur-md shadow-2xl group ${
+                isStreaming
+                  ? 'bg-cyan-950/95 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/80 shadow-cyan-950/60 ring-2 ring-cyan-500/30 animate-pulse'
+                  : 'bg-[#1e2025]/95 hover:bg-[#282c33] text-zinc-200 hover:text-white border border-[#3b3e47] hover:border-cyan-500/50 shadow-black/80'
+              }`}
+              title="Scroll to bottom to view latest live updates"
+            >
+              <ChevronDown className="w-4 h-4 text-cyan-400 group-hover:translate-y-0.5 transition-transform" />
+              {isStreaming ? (
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                  <span className="font-bold text-cyan-300">Live text streaming • Scroll to latest</span>
+                </span>
+              ) : (
+                <span>Scroll to latest</span>
+              )}
+            </button>
+          </div>
+        )}
 
         {/* Gemini Floating Pill Input Bar */}
         <footer className="p-3 sm:p-4 bg-[#121315] shrink-0 border-t border-[#1e2024]">

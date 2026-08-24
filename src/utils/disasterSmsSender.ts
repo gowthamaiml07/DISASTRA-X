@@ -399,7 +399,7 @@ export function generatePrebuiltDisasterSMS(options: StructuredDisasterMessageOp
       `* Report damaged power lines or gas odors to 112.`,
       ``,
       `--- HELPLINES & DASHBOARD ---`,
-      `* Live Digital Twin: ${liveDashboardUrl}`,
+      `* Live DISASTER-X Monitor: ${liveDashboardUrl}`,
       `* Emergency Control: 112 / 1077`,
       `==================================================`,
       `DISASTRA-X AI DISASTER INTELLIGENCE PLATFORM`
@@ -432,11 +432,11 @@ export function generatePrebuiltDisasterSMS(options: StructuredDisasterMessageOp
     `* Facility: ${nearestShelter}`,
     `* Route   : ${liveMapsUrl}`,
     ``,
-    `--- EMERGENCY HELPLINES & LIVE TWIN ---`,
+    `--- EMERGENCY HELPLINES & DISASTER-X ---`,
     `* National Emergency (ERSS): 112`,
     `* District Control (DDMA)  : 1077`,
     `* Medical EMS Ambulance    : 108`,
-    `* Live Digital Twin Monitor: ${liveDashboardUrl}`,
+    `* Live DISASTER-X Monitor: ${liveDashboardUrl}`,
     `==================================================`,
     `DISASTRA-X AI DISASTER INTELLIGENCE PLATFORM`
   ].filter(Boolean).join('\n');

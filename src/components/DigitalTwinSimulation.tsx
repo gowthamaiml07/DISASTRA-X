@@ -69,7 +69,7 @@ export const DigitalTwinSimulation: React.FC<Props> = ({ state, onStateChange, o
       const data = await fetchLiveWeatherTelemetry(11.5284, 76.1437, state.cityName || 'Wayanad Sector');
       const updated = updateDigitalTwinWithWeatherTelemetry(state, data);
       onStateChange(updated);
-      setWeatherNotice(`Updated Digital Twin with live weather: ${data.currentTelemetry.precipitationMmHr} mm/h rain & ${data.currentTelemetry.windSpeedKmh} km/h wind!`);
+      setWeatherNotice(`Updated DISASTER-X with live weather: ${data.currentTelemetry.precipitationMmHr} mm/h rain & ${data.currentTelemetry.windSpeedKmh} km/h wind!`);
       setTimeout(() => setWeatherNotice(null), 4000);
     } catch (err) {
       console.error(err);
@@ -112,9 +112,9 @@ export const DigitalTwinSimulation: React.FC<Props> = ({ state, onStateChange, o
         <div>
           <div className="inline-flex items-center space-x-2 bg-blue-950 text-cyan-400 border border-blue-800 text-xs px-3 py-1 rounded-full font-mono mb-2">
             <Waves className="w-3.5 h-3.5" />
-            <span>CITY FLOODING DIGITAL TWIN (CFDT)</span>
+            <span>DISASTER-X SIMULATION ENGINE</span>
           </div>
-          <h2 className="text-2xl font-extrabold text-white">3D Urban Topographic Digital Twin</h2>
+          <h2 className="text-2xl font-extrabold text-white">3D Urban Topographic DISASTER-X</h2>
         </div>
 
         {/* Hazard Overlay Toggle Controls */}
@@ -460,7 +460,7 @@ export const DigitalTwinSimulation: React.FC<Props> = ({ state, onStateChange, o
 
                   <div className="pt-3 border-t border-slate-800">
                     <div className="text-[11px] text-slate-400 bg-slate-950 p-3 rounded-xl border border-slate-800 leading-relaxed">
-                      <span className="text-cyan-400 font-bold">Digital Twin Assessment:</span> High probability of localized structural basements taking on water. Automated flood barrier gates deployed at power sub-stations.
+                      <span className="text-cyan-400 font-bold">DISASTER-X Assessment:</span> High probability of localized structural basements taking on water. Automated flood barrier gates deployed at power sub-stations.
                     </div>
                   </div>
                 </div>

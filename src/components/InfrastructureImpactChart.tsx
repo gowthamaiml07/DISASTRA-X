@@ -333,7 +333,7 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
 
       {/* Footer Insight Note */}
       <div className="flex flex-col sm:flex-row items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-800 font-mono">
-        <div>Predictive hydrograph model synchronized with Digital Twin GIS topography map layers.</div>
+        <div>Predictive hydrograph model synchronized with DISASTER-X GIS topography map layers.</div>
         <div className="text-amber-400/90 font-bold">Peak Risk Horizon: T+18h to T+24h</div>
       </div>
     </div>

@@ -411,7 +411,7 @@ export const ImpactSimulator: React.FC<ImpactSimulatorProps> = ({
         {/* Footer Action Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-950 p-4 rounded-2xl border border-slate-800 pt-3">
           <div className="text-[11px] text-slate-400 font-sans">
-            • Financial predictions calculated using FEMA & HAZUS depth-damage functions integrated with digital twin topography data.
+            • Financial predictions calculated using FEMA & HAZUS depth-damage functions integrated with DISASTER-X topography data.
           </div>
 
           <button

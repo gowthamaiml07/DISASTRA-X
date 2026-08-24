@@ -72,7 +72,7 @@ export const HISTORICAL_DISASTER_EVENTS: HistoricalEvent[] = [
     lessonsLearned: [
       'Early AI debris flow prediction could have provided 4.5 hours additional evacuation window.',
       'Bailey bridge rapid assembly protocol now integrated into Multi-Agent Army deployment state.',
-      'Saturated soil threshold (>90%) is now a key telemetry trigger in Digital Twin.'
+      'Saturated soil threshold (>90%) is now a key telemetry trigger in DISASTER-X.'
     ]
   },
   {
@@ -154,7 +154,7 @@ export const HISTORICAL_DISASTER_EVENTS: HistoricalEvent[] = [
       { hour: 'T+12h', currentLevel: 5.1, historicalLevel: 4.8, rainfallMm: 15 }
     ],
     lessonsLearned: [
-      'Embankment structural integrity sensors now fed directly into Digital Twin alerts.',
+      'Embankment structural integrity sensors now fed directly into DISASTER-X alerts.',
       'Drone-based food packet air-dropping mapped using AI flood depth grid.',
       'Early river discharge alarms prevented secondary urban basin traps.'
     ]
@@ -306,11 +306,11 @@ export const HistoricalDisasterAnalysis: React.FC<Props> = ({
             className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center space-x-1.5 transition cursor-pointer shadow-md"
           >
             <Zap className="w-3.5 h-3.5 fill-slate-950" />
-            <span>Apply Scenario To Digital Twin</span>
+            <span>Apply Scenario To DISASTER-X</span>
           </button>
           {benchmarkApplied && (
             <span className="text-[10px] text-emerald-400 font-bold block text-center animate-in fade-in">
-              ✓ Digital Twin Updated to Historic Extreme!
+              ✓ DISASTER-X Updated to Historic Extreme!
             </span>
           )}
         </div>
@@ -347,7 +347,7 @@ export const HistoricalDisasterAnalysis: React.FC<Props> = ({
                   stroke="#38bdf8"
                   strokeWidth={3}
                   dot={{ r: 4, fill: '#38bdf8' }}
-                  name="Current Digital Twin Level (m)"
+                  name="Current DISASTER-X Level (m)"
                 />
                 <Line
                   type="monotone"
@@ -402,7 +402,7 @@ export const HistoricalDisasterAnalysis: React.FC<Props> = ({
           <div className="space-y-2 border-t border-slate-800 pt-3">
             <span className="text-[10px] font-mono text-amber-400 font-bold uppercase flex items-center space-x-1">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>AI LESSONS LEARNED & DIGITAL TWIN IMPROVEMENTS</span>
+              <span>AI LESSONS LEARNED & DISASTER-X IMPROVEMENTS</span>
             </span>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

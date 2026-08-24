@@ -48,7 +48,7 @@ export const DeliveryMonitorView: React.FC<DeliveryMonitorViewProps> = ({
   const channelMetrics = [
     { name: 'Cellular SMS (GSM-7)', count: 1264, success: 98.6, avgLatency: '115 ms', icon: Smartphone, color: 'text-red-400 bg-red-950 border-red-800' },
     { name: 'Web & Mobile Push', count: 1180, success: 99.1, avgLatency: '42 ms', icon: Bell, color: 'text-cyan-400 bg-cyan-950 border-cyan-800' },
-    { name: 'Digital Twin Dashboard', count: 8520, success: 100.0, avgLatency: '12 ms', icon: LayoutDashboard, color: 'text-emerald-400 bg-emerald-950 border-emerald-800' },
+    { name: 'DISASTER-X Dashboard', count: 8520, success: 100.0, avgLatency: '12 ms', icon: LayoutDashboard, color: 'text-emerald-400 bg-emerald-950 border-emerald-800' },
     { name: 'Google Messages Web', count: 450, success: 97.8, avgLatency: '180 ms', icon: Radio, color: 'text-blue-400 bg-blue-950 border-blue-800' },
     { name: 'Emergency SMTP Email', count: 620, success: 96.2, avgLatency: '410 ms', icon: Mail, color: 'text-purple-400 bg-purple-950 border-purple-800' }
   ];

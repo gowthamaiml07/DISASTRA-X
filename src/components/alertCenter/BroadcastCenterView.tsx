@@ -45,7 +45,7 @@ interface BroadcastCenterViewProps {
 const AVAILABLE_CHANNELS: Array<{ id: BroadcastChannel; label: string; icon: any; latency: string; throughput: string }> = [
   { id: 'sms', label: 'Cellular SMS (GSM-7 / NDMA)', icon: Smartphone, latency: '120ms', throughput: '10,000 / sec' },
   { id: 'push', label: 'Web / Mobile Push Notification', icon: Bell, latency: '45ms', throughput: '50,000 / sec' },
-  { id: 'dashboard', label: 'Digital Twin Dashboard Banner', icon: LayoutDashboard, latency: '15ms', throughput: 'Real-time' },
+  { id: 'dashboard', label: 'DISASTER-X Dashboard Banner', icon: LayoutDashboard, latency: '15ms', throughput: 'Real-time' },
   { id: 'google_messages', label: 'Google Messages Web Direct', icon: Send, latency: 'Instant', throughput: 'Direct RCS' },
   { id: 'mobile_sms', label: 'Native Mobile SMS Deep Link', icon: Radio, latency: 'Instant', throughput: 'Direct OS' },
   { id: 'email', label: 'Emergency SMTP Email Dispatch', icon: Mail, latency: '450ms', throughput: '2,500 / sec' }

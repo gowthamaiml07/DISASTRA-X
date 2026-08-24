@@ -68,7 +68,7 @@ export const DataExportModal: React.FC<DataExportModalProps> = ({
     const timestamp = new Date().toISOString();
     const payload: any = {
       exportMetadata: {
-        title: 'City Flooding Digital Twin (CFDT) Post-Disaster Analysis Export',
+        title: 'DISASTER-X Post-Disaster Analysis Export',
         location: digitalTwinState.cityName,
         exportedAt: timestamp,
         overallRiskLevel: digitalTwinState.prediction.overallRisk,
@@ -113,7 +113,7 @@ export const DataExportModal: React.FC<DataExportModalProps> = ({
     let csv = '';
     
     // Section 1: Metadata
-    csv += '# CITY FLOODING DIGITAL TWIN (CFDT) - DISASTER REPORT EXPORT\n';
+    csv += '# DISASTER-X - DISASTER REPORT EXPORT\n';
     csv += `# Location: ${data.exportMetadata.location}\n`;
     csv += `# Export Time: ${data.exportMetadata.exportedAt}\n`;
     csv += `# Overall Risk: ${data.exportMetadata.overallRiskLevel}\n`;
@@ -170,7 +170,11 @@ export const DataExportModal: React.FC<DataExportModalProps> = ({
     const content = isJson ? jsonString : csvString;
     const mimeType = isJson ? 'application/json' : 'text/csv;charset=utf-8;';
     const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `CFDT_Disaster_Report_${digitalTwinState.cityName.replace(/\s+/g, '_')}_${dateStr}.${exportFormat}`;
+    const timeStr = new Date().toTimeString().slice(0, 5).replace(':', '');
+    const cleanCity = digitalTwinState.cityName.replace(/[^a-zA-Z0-9]/g, '_');
+    const riskTag = (digitalTwinState.prediction.overallRisk || 'CRITICAL').toUpperCase();
+    const waterStage = (digitalTwinState.prediction.maxPredictedWaterLevelM || 0).toFixed(1).replace('.', 'p');
+    const filename = `DISASTER_X_Live_State_${cleanCity}_${riskTag}_${waterStage}m_${dateStr}_${timeStr}.${exportFormat}`;
 
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -248,7 +252,7 @@ export const DataExportModal: React.FC<DataExportModalProps> = ({
                     Generate Executive PDF Briefing Report
                   </h4>
                   <p className="text-[11px] text-slate-300 mt-0.5">
-                    Converts current digital twin snapshots, sector inundations, and AI directives into a downloadable 2-page PDF document.
+                    Converts current DISASTER-X snapshots, sector inundations, and AI directives into a downloadable 2-page PDF document.
                   </p>
                 </div>
               </div>

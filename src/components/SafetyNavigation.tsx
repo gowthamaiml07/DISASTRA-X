@@ -457,7 +457,7 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
             <span>GPS Safety Navigation to Designated Shelter</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Uses your live GPS position and real-time Digital Twin water level telemetry to calculate the fastest, flood-free evacuation route to high-ground relief camps.
+            Uses your live GPS position and real-time DISASTER-X water level telemetry to calculate the fastest, flood-free evacuation route to high-ground relief camps.
           </p>
         </div>
 
@@ -511,7 +511,7 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
             </span>
             <span className="text-slate-300 text-[11px] block mt-0.5">
               {isDirectPathFlooded
-                ? 'Digital twin telemetry detected submerged roads (>0.7m water depth). Automatically routed via high-ridge bypass.'
+                ? 'DISASTER-X telemetry detected submerged roads (>0.7m water depth). Automatically routed via high-ridge bypass.'
                 : 'All traversed roads are currently clear of inundation hazards.'}
             </span>
           </div>

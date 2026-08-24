@@ -94,7 +94,7 @@ export const ProjectAnalysisModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Traditional disaster response is reactive, relying on delayed ground telemetry after inundation occurs. 
-                  The <strong>AI-Powered Disaster Digital Twin Platform (CFDT)</strong> bridges spatial GIS elevation grids, 
+                  The <strong>AI-Powered DISASTER-X Platform (CFDT)</strong> bridges spatial GIS elevation grids, 
                   hydrodynamic U-Net CNN models, and multi-agent AI to enable **18-24 hour pre-disaster tactical foresight**.
                 </p>
               </div>
@@ -133,7 +133,7 @@ export const ProjectAnalysisModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div className="bg-slate-900 p-3.5 rounded-lg border border-slate-800 space-y-1">
-                    <span className="font-bold text-slate-200 block">1. Vectorized 2D Digital Twin Engine</span>
+                    <span className="font-bold text-slate-200 block">1. Vectorized 2D DISASTER-X Engine</span>
                     <p className="text-slate-400 text-[11px] leading-relaxed">
                       Simulates cellular automata fluid dynamics across urban elevation grids, predicting water movement cell-by-cell in NumPy matrix operations.
                     </p>
@@ -341,7 +341,7 @@ export const ProjectAnalysisModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* Modal Footer */}
         <div className="bg-slate-950 border-t border-slate-800 p-4 flex items-center justify-between shrink-0 text-xs">
           <span className="text-slate-500 font-mono">
-            Disaster Digital Twin Architecture • Production Ready • Gemini 3.6 Flash Integration
+            DISASTER-X Architecture • Production Ready • Gemini 3.6 Flash Integration
           </span>
           <button
             onClick={onClose}

@@ -464,7 +464,7 @@ export const HazardMap: React.FC<HazardMapProps> = ({
                 className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black py-2.5 px-3 rounded-xl flex items-center justify-center space-x-1.5 shadow-lg cursor-pointer transition mt-2 font-mono"
               >
                 <Cpu className="w-4 h-4" />
-                <span>Simulate Digital Twin Risk</span>
+                <span>Simulate DISASTER-X Risk</span>
               </button>
             </div>
           </div>

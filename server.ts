@@ -477,17 +477,29 @@ Topic Category: ${matchedQA.category}`
       : '  * Sector Alpha (Riverbank): Inundated (1.85m depth)\n  * Sector Beta (Downtown): High Risk (0.92m depth)\n  * Sector Gamma (Residential): Moderate (0.35m depth)\n  * Sector Delta (Ridge): Safe High Ground (0.00m depth)';
 
     const routesSummary = disasterContext?.routes && Array.isArray(disasterContext.routes) && disasterContext.routes.length > 0
-      ? disasterContext.routes.map((r: any) => `  * ${r.routeName}: Status=${r.status?.toUpperCase() || 'SAFE'}, EstTime=${r.estimatedTimeMins} mins, Distance=${r.distanceKm} km, Shelter=${r.destinationShelter}`).join('\n')
+      ? disasterContext.routes.map((r: any) => `  * ${r.routeName}: Status=${r.status?.toUpperCase() || 'SAFE'}, EstTime=${r.estimatedTimeMins} mins, Distance=${r.distanceKm} km, Origin="${r.originZone}", Shelter="${r.destinationShelter}"`).join('\n')
       : '  * Ridge Bypass Highway (Route Alpha): SAFE (~18 mins to Civic High School Shelter)\n  * Valley Causeway Corridor: BLOCKED / SUBMERGED';
+
+    const safeRouteObj = disasterContext?.routes?.find((r: any) => r.status === 'safe') || disasterContext?.routes?.[0];
+    const safeOrigin = safeRouteObj?.originZone || disasterContext?.zones?.[0]?.name || `${disasterContext?.cityName || 'Wayanad'} Origin`;
+    const safeDest = safeRouteObj?.destinationShelter || 'Designated High-Ground Relief Shelter';
+    let gmapLiveUrl = '';
+    if (safeRouteObj?.waypoints && safeRouteObj.waypoints.length > 0) {
+      const origWp = safeRouteObj.waypoints[0];
+      const destWp = safeRouteObj.waypoints[safeRouteObj.waypoints.length - 1];
+      gmapLiveUrl = `https://www.google.com/maps/dir/?api=1&origin=${origWp.lat},${origWp.lng}&destination=${destWp.lat},${destWp.lng}&travelmode=driving`;
+    } else {
+      gmapLiveUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(safeOrigin)}&destination=${encodeURIComponent(safeDest)}&travelmode=driving`;
+    }
 
     const agentsSummary = disasterContext?.agents && Array.isArray(disasterContext.agents) && disasterContext.agents.length > 0
       ? disasterContext.agents.map((a: any) => `  * ${a.agentName || a.role}: Action="${a.currentAction}", Status=${a.status?.toUpperCase() || 'ACTIVE'}`).join('\n')
       : '  * Rescue Dispatch Agent: Pre-positioning amphibious craft along Sector Riverbank\n  * Traffic Optimization Agent: Automated contraflow active on North Ridge Highway';
 
-    const systemInstruction = `You are ResQ-AI, an advanced AI Disaster Operations and Crisis Intelligence assistant powered by Google Gemini, the official 10-page Disaster Playbook knowledge base, and live Digital Twin telemetry.
+    const systemInstruction = `You are ResQ-AI, an advanced AI Disaster Operations and Crisis Intelligence assistant powered by Google Gemini, the official 10-page Disaster Playbook knowledge base, and live DISASTER-X telemetry.
 Your mission is to provide clear, natural, actionable, and rapid answers to disaster queries, flood emergencies, evacuation routes, rainfall telemetry, rescue operations, relief logistics, and disaster life-safety steps, like a real ChatGPT assistant.
 
-=== CURRENT LIVE DIGITAL TWIN TELEMETRY (REAL-TIME APPLICATION STATE) ===
+=== CURRENT LIVE DISASTER-X TELEMETRY (REAL-TIME APPLICATION STATE) ===
 - Monitored Location: ${disasterContext?.cityName || "Wayanad / Regional Basin"}
 - Simulation Time: T+${disasterContext?.simulatedTimeHour ?? 6} Hours
 - Rain Intensity Factor: ${disasterContext?.rainIntensityFactor ?? 1.4}x (Live Precipitation Surge)
@@ -502,6 +514,10 @@ ${zonesSummary}
 
 --- LIVE EVACUATION CORRIDORS & ROAD STATUS ---
 ${routesSummary}
+- Primary Verified Safe Corridor: ${safeRouteObj?.routeName || 'Ridge Bypass Highway (Route Alpha)'}
+- Origin Zone: ${safeOrigin}
+- Destination Shelter: ${safeDest}
+- Verified Google Maps Live Route URL: ${gmapLiveUrl}
 
 --- LIVE EMERGENCY RESOURCE FLEET ALLOCATION ---
 - Motorized Inflatable Rescue Boats (IRBs): ${disasterContext?.resources?.boatsAllocated || 18} allocated (${disasterContext?.resources?.boatsRequired || 24} required)
@@ -516,12 +532,14 @@ ${agentsSummary}
 - Telemetry Timestamp: ${new Date().toISOString()}
 ${qaContextSnippet}
 
-STYLE AND RESPONSE STRUCTURE GUIDELINES (Like ChatGPT):
+STYLE AND RESPONSE STRUCTURE GUIDELINES:
 - Respond in a natural, empathetic, and authoritative tone directly answering the user's question first.
-- Reference the exact live sector names, river gauge meters (${disasterContext?.riverGaugeMeters || 8.45}m), road statuses, shelter names, and resource numbers from the Live Digital Twin Telemetry above so your answer is 100% accurate and aligned with the app.
-- Organize your response using clean, conversational Markdown headings (e.g. "### Overview", "### Evacuation & Safety Actions", "### Live Telemetry & Resource Status", "### Emergency Helplines").
-- Use bullet points and numbered lists with **bold text** for key details, sensor values, road names, and safety steps.
-- Avoid robotic or repetitive rigid template headers. Let the structure flow naturally based on what the user is asking.
+- Reference exact live sector names, river gauge meters (${disasterContext?.riverGaugeMeters || 8.45}m), road statuses, shelter names, and resource numbers from the Live Telemetry above.
+- Organize your response using clean Markdown headings (e.g. "### Overview", "### Evacuation & Safety Actions", "### Live Telemetry & Resource Status", "### Emergency Helplines").
+- Use bullet points and numbered lists with **bold text** for key details.
+- CRITICAL DIRECTIVE FOR ROUTES & EVACUATION: Whenever the user asks any question about routes, safe ways out, evacuation, shelter locations, roads, or navigation (e.g., "What is the safest evacuation route out of my area right now?", "Which way to evacuate?"), you MUST ALWAYS explicitly include a prominent, clickable Google Maps link in Markdown:
+  [🗺️ Open Live GPS Evacuation Route on Google Maps](${gmapLiveUrl})
+  along with the origin (${safeOrigin}), destination shelter (${safeDest}), and estimated travel time.
 - When emergency assistance or evacuation is involved, include relevant emergency helpline numbers (112, 1070, 1077, 108, NDRF: +91-11-24363260).`;
 
     if (!ai) {

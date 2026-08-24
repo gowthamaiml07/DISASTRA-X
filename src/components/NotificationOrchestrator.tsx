@@ -270,7 +270,7 @@ export const NotificationOrchestrator: React.FC<NotificationOrchestratorProps> =
     }
   ]);
 
-  // Sync with Live Digital Twin Telemetry
+  // Sync with Live DISASTER-X Telemetry
   const syncWithDigitalTwin = useCallback(() => {
     if (!digitalTwinState) return;
 

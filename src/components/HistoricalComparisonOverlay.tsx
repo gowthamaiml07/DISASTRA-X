@@ -69,7 +69,7 @@ export const HistoricalComparisonOverlay: React.FC<HistoricalComparisonOverlayPr
 
   const historicalDepths = getHistoricalZoneDepths(selectedEvent);
 
-  // Apply historical event water level profile to the digital twin
+  // Apply historical event water level profile to DISASTER-X
   const handleApplyHistoricalProfile = () => {
     const updatedZones: CityZone[] = state.zones.map((z) => {
       const histDepth = historicalDepths[z.id] ?? z.currentWaterDepthMeters;
@@ -91,7 +91,7 @@ export const HistoricalComparisonOverlay: React.FC<HistoricalComparisonOverlayPr
     });
 
     onApplyHistoricalToTwin(updatedZones);
-    setAppliedNotice(`Loaded inundation profile from ${selectedEvent.name} into Digital Twin Simulation!`);
+    setAppliedNotice(`Loaded inundation profile from ${selectedEvent.name} into DISASTER-X Simulation!`);
     setTimeout(() => setAppliedNotice(null), 4000);
   };
 

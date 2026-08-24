@@ -392,7 +392,7 @@ export const WeatherAlertLog: React.FC = () => {
 
                     {/* Affected Zones Pills */}
                     <div>
-                      <span className="text-[10px] text-slate-400 font-bold block mb-1">Impacted Digital Twin Zones:</span>
+                      <span className="text-[10px] text-slate-400 font-bold block mb-1">Impacted DISASTER-X Zones:</span>
                       <div className="flex flex-wrap gap-1.5">
                         {alert.affectedZones.map((zone, zIdx) => (
                           <span key={zIdx} className="bg-slate-900 text-slate-300 border border-slate-800 px-2 py-0.5 rounded text-[10px]">

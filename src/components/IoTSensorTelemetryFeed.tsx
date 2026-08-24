@@ -172,7 +172,7 @@ export const IoTSensorTelemetryFeed: React.FC<IoTSensorTelemetryFeedProps> = ({
       riskShift
     };
 
-    // Update digital twin state globally
+    // Update DISASTER-X state globally
     onDigitalTwinStateChange({
       ...digitalTwinState,
       zones: updatedZones,
@@ -242,7 +242,7 @@ export const IoTSensorTelemetryFeed: React.FC<IoTSensorTelemetryFeedProps> = ({
             <span>Simulated Field Sensor Telemetry Stream</span>
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Pushes periodic ultrasonic elevation and water depth packets via MQTT/LoRaWAN to the Digital Twin, executing automated risk recalculations.
+            Pushes periodic ultrasonic elevation and water depth packets via MQTT/LoRaWAN to DISASTER-X, executing automated risk recalculations.
           </p>
         </div>
 

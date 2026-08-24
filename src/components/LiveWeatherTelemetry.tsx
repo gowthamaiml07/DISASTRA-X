@@ -55,11 +55,11 @@ export const LiveWeatherTelemetryView: React.FC<Props> = ({
       setTelemetry(data);
       setLastSyncedTime(new Date().toLocaleTimeString());
 
-      // Auto-update Digital Twin if enabled
+      // Auto-update DISASTER-X if enabled
       if (autoSync) {
         const updatedTwin = updateDigitalTwinWithWeatherTelemetry(digitalTwinState, data);
         onDigitalTwinStateChange(updatedTwin);
-        showNotice('Digital Twin environment automatically updated with live weather telemetry!');
+        showNotice('DISASTER-X environment automatically updated with live weather telemetry!');
       }
     } catch (err: any) {
       console.error('Failed to load weather:', err);
@@ -89,7 +89,7 @@ export const LiveWeatherTelemetryView: React.FC<Props> = ({
     if (!telemetry) return;
     const updatedTwin = updateDigitalTwinWithWeatherTelemetry(digitalTwinState, telemetry);
     onDigitalTwinStateChange(updatedTwin);
-    showNotice('Digital Twin environment manually synchronized with live weather data!');
+    showNotice('DISASTER-X environment manually synchronized with live weather data!');
   };
 
   const showNotice = (msg: string) => {
@@ -123,13 +123,13 @@ export const LiveWeatherTelemetryView: React.FC<Props> = ({
             <span>REAL-TIME EXTERNAL WEATHER TELEMETRY SERVICE</span>
           </div>
           <h2 className="text-2xl font-black text-white flex items-center space-x-3">
-            <span>Live Meteorological Digital Twin Telemetry</span>
+            <span>Live Meteorological DISASTER-X Telemetry</span>
             <span className="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2.5 py-1 rounded-lg font-mono">
               OPEN-METEO API CONNECTED
             </span>
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Streams real-time precipitation rates, wind vector velocity, barometric pressure, and humidity from satellite Doppler telemetry to automatically recalculate flood inundation risks in the Digital Twin environment.
+            Streams real-time precipitation rates, wind vector velocity, barometric pressure, and humidity from satellite Doppler telemetry to automatically recalculate flood inundation risks in the DISASTER-X environment.
           </p>
         </div>
 
@@ -144,7 +144,7 @@ export const LiveWeatherTelemetryView: React.FC<Props> = ({
             }`}
           >
             <Radio className={`w-3.5 h-3.5 ${autoSync ? 'animate-pulse text-emerald-400' : ''}`} />
-            <span>AUTO-SYNC DIGITAL TWIN: {autoSync ? 'ON (20s)' : 'OFF'}</span>
+            <span>AUTO-SYNC DISASTER-X: {autoSync ? 'ON (20s)' : 'OFF'}</span>
           </button>
 
           <button
@@ -348,7 +348,7 @@ export const LiveWeatherTelemetryView: React.FC<Props> = ({
             </div>
 
             <p className="text-[11px] text-slate-300 border-t border-slate-800/80 pt-2 font-medium">
-              Digital Twin Wind Shear Index: <strong className="text-emerald-300">High Coastal Shear</strong>
+              DISASTER-X Wind Shear Index: <strong className="text-emerald-300">High Coastal Shear</strong>
             </p>
           </div>
 
@@ -381,12 +381,12 @@ export const LiveWeatherTelemetryView: React.FC<Props> = ({
             </p>
           </div>
 
-          {/* 4. Digital Twin Impact Summary Card */}
+          {/* 4. DISASTER-X Impact Summary Card */}
           <div className="bg-slate-900 border border-cyan-800 p-5 rounded-2xl shadow-xl space-y-3 relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950">
             <div className="flex items-center justify-between text-xs">
               <span className="font-mono text-cyan-400 uppercase font-bold flex items-center space-x-1.5">
                 <Sparkles className="w-4 h-4 text-cyan-400" />
-                <span>DIGITAL TWIN IMPACT</span>
+                <span>DISASTER-X IMPACT</span>
               </span>
               <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-950 border border-cyan-800 px-2 py-0.5 rounded">
                 AUTO CALCULATED

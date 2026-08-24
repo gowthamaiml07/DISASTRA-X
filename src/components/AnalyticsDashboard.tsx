@@ -569,7 +569,7 @@ export const AnalyticsDashboard: React.FC<Props> = ({ state, onDigitalTwinStateC
             <h3 className="font-bold text-white text-sm sm:text-base flex items-center justify-between">
               <span className="flex items-center space-x-2">
                 <Waves className="w-4 h-4 text-cyan-400" />
-                <span>Digital Twin City Zones Inundation State</span>
+                <span>DISASTER-X City Zones Inundation State</span>
               </span>
               <span className="text-xs font-mono text-slate-400 font-normal">
                 {state.zones.length} Sectors Monitored

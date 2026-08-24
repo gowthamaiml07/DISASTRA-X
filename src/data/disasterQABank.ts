@@ -76,8 +76,8 @@ export const DISASTER_QA_BANK: QAItem[] = [
     category: 'Safe Evacuation Paths',
     topicType: 'evacuation',
     question: 'Safest way out of my area?',
-    keywords: ['safest way out of my area', 'safest way out', 'safest route out', 'how to evacuate', 'evacuation route out', 'safe path out', 'safe exit route', 'escape route'],
-    rawAnswer: "Right now the safest route from your location is via the designated elevated bypass corridor toward the nearest high-ground municipal shelter. This route is checked against the live road-status feed to avoid submerged bridges and blocked roads."
+    keywords: ['what is the safest evacuation route out of my area right now', 'what is the safest evacuation route out of my area', 'safest evacuation route out of my area right now', 'safest way out of my area', 'safest way out', 'safest route out', 'how to evacuate', 'evacuation route out', 'safe path out', 'safe exit route', 'escape route', 'safest evacuation route', 'route out of my area'],
+    rawAnswer: "Right now the safest evacuation route from your location is via the designated elevated bypass corridor toward the nearest high-ground municipal shelter. This route is continuously checked against live IoT flood sensors and telemetry to avoid submerged bridges and landslide zones."
   },
   {
     id: 'qa-8',
@@ -161,7 +161,7 @@ export const DISASTER_QA_BANK: QAItem[] = [
     topicType: 'system',
     question: 'What can you help with?',
     keywords: ['what can you help with', 'what do you do', 'how can you assist', 'chatbot capabilities', 'assistant help', 'who are you', 'what is resq-ai'],
-    rawAnswer: "I have live access to the same digital twin data feeding your dashboard: I can pull your current risk level, calculate the safest real-time evacuation route, check shelter and rescue boat availability, explain any alert in plain language, and connect you directly to emergency dispatchers."
+    rawAnswer: "I have live access to the same DISASTER-X data feeding your dashboard: I can pull your current risk level, calculate the safest real-time evacuation route, check shelter and rescue boat availability, explain any alert in plain language, and connect you directly to emergency dispatchers."
   },
   {
     id: 'qa-17',
@@ -221,7 +221,7 @@ export const DISASTER_QA_BANK: QAItem[] = [
     topicType: 'weather',
     question: 'How high will the water get near me?',
     keywords: ['how high will the water get near me', 'how high will water get near me', 'how high water level', 'peak flood depth', 'water height near me', 'maximum water level'],
-    rawAnswer: "Running your location through the digital twin hydrodynamic model, peak inundation is calculated based on elevation, distance to riverbank, and upstream runoff rates. The projection updates dynamically with each sensor cycle."
+    rawAnswer: "Running your location through the DISASTER-X hydrodynamic model, peak inundation is calculated based on elevation, distance to riverbank, and upstream runoff rates. The projection updates dynamically with each sensor cycle."
   },
   {
     id: 'qa-24',
@@ -373,7 +373,7 @@ export const DISASTER_QA_BANK: QAItem[] = [
     topicType: 'system',
     question: 'Is this official government data?',
     keywords: ['is this official government data', 'official government data', 'government source', 'cwc imd official', 'is data official', 'where does data come from'],
-    rawAnswer: "This platform integrates official government telemetry (IMD rainfall Doppler radar, CWC hydro gauges) with trained AI predictive digital twin simulations to provide immediate decision support alongside official directives."
+    rawAnswer: "This platform integrates official government telemetry (IMD rainfall Doppler radar, CWC hydro gauges) with trained AI predictive DISASTER-X simulations to provide immediate decision support alongside official directives."
   },
   {
     id: 'qa-41',
@@ -397,7 +397,7 @@ export const DISASTER_QA_BANK: QAItem[] = [
     topicType: 'system',
     question: 'Can I check a different location?',
     keywords: ['can i check a different location', 'check different location', 'search other city', 'different location', 'check another area', 'switch city'],
-    rawAnswer: "Yes — use the location selector or search any city to load its digital twin hydrological model, topographical elevation grid, and sensor feeds."
+    rawAnswer: "Yes — use the location selector or search any city to load its DISASTER-X hydrological model, topographical elevation grid, and sensor feeds."
   },
   {
     id: 'qa-44',
@@ -521,7 +521,7 @@ export const DISASTER_QA_BANK: QAItem[] = [
     topicType: 'system',
     question: 'When is the next update expected?',
     keywords: ['when is the next update expected', 'next update time', 'when next forecast', 'update schedule'],
-    rawAnswer: "The digital twin telemetry refreshes continuously every 3–5 minutes, with critical alert threshold recalculations triggering instantaneous notifications."
+    rawAnswer: "The DISASTER-X telemetry refreshes continuously every 3–5 minutes, with critical alert threshold recalculations triggering instantaneous notifications."
   },
 
   // --------------------------------------------------------------------------
@@ -665,7 +665,7 @@ export const DISASTER_QA_BANK: QAItem[] = [
     topicType: 'system',
     question: 'Is this alert real or fake news?',
     keywords: ['is this alert real or fake news', 'is this alert real or fake', 'is this alert real', 'fake news alert', 'verified alert', 'is warning real'],
-    rawAnswer: "This alert is generated directly from official government sensor networks (IMD/CWC) cross-validated by our digital twin predictive model — it is verified emergency intelligence."
+    rawAnswer: "This alert is generated directly from official government sensor networks (IMD/CWC) cross-validated by our DISASTER-X predictive model — it is verified emergency intelligence."
   },
   {
     id: 'qa-76',
@@ -788,10 +788,23 @@ export function formatStructuredQAResponse(
   const overallRisk = (state?.prediction?.overallRisk || state?.overallRisk || 'severe').toUpperCase();
   const boats = state?.resources?.boatsAllocated || 18;
   const pumps = state?.resources?.waterPumpsAllocated || 12;
-  const primaryRoute = state?.routes?.[0]?.routeName || 'Ridge Bypass Highway (Route Alpha)';
-  const primaryRouteTime = state?.routes?.[0]?.estimatedTimeMins || 18;
-  const primaryShelter = state?.routes?.[0]?.destinationShelter || 'Civic High School & Stadium Complex';
-  const gmapUrl = `https://www.google.com/maps/dir/?api=1&origin=11.5284,76.1437&destination=11.5510,76.1280&travelmode=driving`;
+
+  const safeRoute = state?.routes?.find((r: any) => r.status === 'safe') || state?.routes?.[0];
+  const primaryRoute = safeRoute?.routeName || 'Ridge Bypass Highway (Route Alpha)';
+  const primaryRouteTime = safeRoute?.estimatedTimeMins || 18;
+  const primaryRouteDist = safeRoute?.distanceKm || 9.2;
+  const primaryOrigin = safeRoute?.originZone || state?.zones?.[0]?.name || `${city} Origin Zone`;
+  const primaryShelter = safeRoute?.destinationShelter || 'Designated High-Ground Relief Shelter';
+
+  // Construct precise Google Maps directions URL
+  let gmapUrl = '';
+  if (safeRoute?.waypoints && Array.isArray(safeRoute.waypoints) && safeRoute.waypoints.length > 0) {
+    const origWp = safeRoute.waypoints[0];
+    const destWp = safeRoute.waypoints[safeRoute.waypoints.length - 1];
+    gmapUrl = `https://www.google.com/maps/dir/?api=1&origin=${origWp.lat},${origWp.lng}&destination=${destWp.lat},${destWp.lng}&travelmode=driving`;
+  } else {
+    gmapUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(primaryOrigin)}&destination=${encodeURIComponent(primaryShelter)}&travelmode=driving`;
+  }
 
   // Core direct answer
   let directAnswer = '';
@@ -838,19 +851,25 @@ Here is the real-time rescue asset deployment across **${city}**:
 - **Search & Rescue Teams:** **${teams} NDRF / Civil Defense Squads** actively deployed.
 - **Shelter Operating Capacity:** **${shelterCap} beds** ready with clean water, generators, and rations.
 - **Immediate Extraction Dispatch:** Dial **112** or District DEOC at **1077** with your building floor level and roof access status.`;
-  } else if (lowerQ.includes('road') || lowerQ.includes('bridge') || lowerQ.includes('block') || lowerQ.includes('drive') || lowerQ.includes('traffic') || lowerQ.includes('route') || lowerQ.includes('way out') || lowerQ.includes('evacuate')) {
+  } else if (lowerQ.includes('road') || lowerQ.includes('bridge') || lowerQ.includes('block') || lowerQ.includes('drive') || lowerQ.includes('traffic') || lowerQ.includes('route') || lowerQ.includes('way out') || lowerQ.includes('evacuate') || lowerQ.includes('shelter') || lowerQ.includes('safest')) {
     const routesList = state?.routes && state.routes.length > 0
-      ? state.routes.map((r: any) => `- **${r.routeName}:** Status: **${(r.status || 'safe').toUpperCase()}** | Distance: **${r.distanceKm || 0} km** | Est. Travel Time: **~${r.estimatedTimeMins || 0} mins** | Destination: **${r.destinationShelter}**`).join('\n')
-      : `- **${primaryRoute}:** Status: **SAFE** (~${primaryRouteTime} mins to ${primaryShelter})\n- **Valley Causeway Corridor:** Status: **BLOCKED / SUBMERGED** (Avoid)`;
+      ? state.routes.map((r: any) => `- **${r.routeName}:** Status: **${(r.status || 'safe').toUpperCase()}** | Distance: **${r.distanceKm || 0} km** | Est. Travel Time: **~${r.estimatedTimeMins || 0} mins** | Origin: **${r.originZone}** | Destination: **${r.destinationShelter}**`).join('\n')
+      : `- **${primaryRoute}:** Status: **SAFE HIGH GROUND** (~${primaryRouteTime} mins to ${primaryShelter})\n- **Valley Causeway Corridor:** Status: **BLOCKED / SUBMERGED** (Avoid)`;
 
-    tacticalSteps = `### Live Evacuation Corridors & Road Safety
+    tacticalSteps = `### 🗺️ Live Evacuation Routes & Google Maps GPS Navigation
 
 ${routesList}
 
-**Road Safety Rules:**
-- Use elevated high-ground corridors exclusively.
-- **NEVER** drive or walk through standing or flowing water. Just 15 cm (6 inches) of moving water can knock down an adult, and 30 cm (12 inches) can float most passenger cars.
-- [Open Live GPS Navigation on Google Maps](${gmapUrl})`;
+#### 📍 Direct GPS Navigation Link:
+- **Primary Safe Corridor:** **${primaryRoute}**
+- **Safe Destination:** **${primaryShelter}**
+- **Distance & Travel Time:** **~${primaryRouteTime} mins** (${primaryRouteDist} km)
+- **Live Google Maps Link:** [🗺️ Open Live GPS Evacuation Route on Google Maps](${gmapUrl})
+
+**Critical Road Safety Protocol:**
+1. **Take High Ground Only:** Proceed immediately via **${primaryRoute}** which stays elevated above flood crest levels.
+2. **Never Drive Through Water:** Turn around, don't drown. 15 cm of moving water can stall vehicles.
+3. **Turn-by-Turn Guidance:** Tap the Google Maps link above on your phone or browser for live GPS turn-by-turn directions.`;
   } else if (lowerQ.includes('agent') || lowerQ.includes('system') || lowerQ.includes('orchestrat') || lowerQ.includes('multi-agent')) {
     const agentsList = state?.agents && state.agents.length > 0
       ? state.agents.map((a: any) => `- **${a.agentName} (${a.role}):** ${a.currentAction} *(Status: ${a.status.toUpperCase()}, Confidence: ${a.confidencePercent}%)*`).join('\n')
@@ -895,13 +914,13 @@ Pack these essential items in a lightweight, waterproof backpack:
 1. **Take the Verified Safe Corridor:** Follow **${primaryRoute}** towards **${primaryShelter}** (~${primaryRouteTime} min transit).
 2. **Avoid Lowland Basins:** Steer clear of river floodplains, valley dips, and unmonitored culverts.
 3. **Pack Essential Go-Bag:** Carry necessary medicines, identification documents in waterproof pouches, phone chargers, and a flashlight.
-4. **Live Route Directions:** [Open Live Evacuation Route on Google Maps](${gmapUrl})`;
+4. **Live Route Directions:** [🗺️ Open Live GPS Evacuation Route on Google Maps](${gmapUrl})`;
   }
 
   return `${directAnswer}
 
 ### Current Telemetry & Situation Overview
-- **Sector:** ${city} (Live IoT & Digital Twin Synced)
+- **Sector:** ${city} (Live IoT & DISASTER-X Synced)
 - **River Gauge Level:** **${gauge} meters** (+0.35m/hr surge rate)
 - **Hazard Risk Level:** **${overallRisk}** (${confidence}% Model Confidence)
 - **Primary Dry Route:** **${primaryRoute}** (~${primaryRouteTime} mins to ${primaryShelter})

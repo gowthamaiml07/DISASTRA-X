@@ -316,7 +316,7 @@ export const HistoricalRiskChart: React.FC<HistoricalRiskChartProps> = ({
       {/* Footer Info */}
       <div className="flex items-center justify-between text-[9px] text-slate-500 pt-1">
         <span>24h Historical Rolling Window</span>
-        <span className="text-cyan-400/80 font-bold">Updated from Digital Twin Telemetry</span>
+        <span className="text-cyan-400/80 font-bold">Updated from DISASTER-X Telemetry</span>
       </div>
     </div>
   );
