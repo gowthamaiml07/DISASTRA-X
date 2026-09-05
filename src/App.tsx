@@ -18,6 +18,11 @@ import { NotificationOrchestrator } from './components/NotificationOrchestrator'
 import { ResQEmblem } from './components/ResQEmblem';
 import { INITIAL_DIGITAL_TWIN_STATE } from './data/digitalTwinData';
 import { DigitalTwinState } from './types';
+import {
+  calculateFlashFloodRiskFromModelData,
+  executeAutoRiskCycle,
+  generateInitialRiskHistory
+} from './services/flashFloodModelService';
 import { MessageSquare, Bot, Radio, ClipboardCheck, RotateCcw, Save, Check } from 'lucide-react';
 
 const LOCAL_STORAGE_KEY = 'cfdt_digital_twin_session_state';
@@ -25,33 +30,43 @@ const LOCAL_STORAGE_KEY = 'cfdt_digital_twin_session_state';
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('digital-twin');
 
-  // Color Theme State management
+  // Display Theme State management (Dark Mode vs Light Mode only)
   const [theme, setTheme] = useState<string>(() => {
     try {
-      return localStorage.getItem('cfdt_theme') || 'light';
+      const saved = localStorage.getItem('cfdt_theme');
+      if (saved === 'light' || saved === 'dark') {
+        return saved;
+      }
+      return 'dark';
     } catch {
-      return 'light';
+      return 'dark';
     }
   });
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.className = `theme-${theme}`;
+    const validTheme = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', validTheme);
+    document.documentElement.className = `theme-${validTheme}`;
     try {
-      localStorage.setItem('cfdt_theme', theme);
+      localStorage.setItem('cfdt_theme', validTheme);
     } catch (err) {
       console.warn('Failed to save theme to localStorage:', err);
     }
   }, [theme]);
 
-  // Load cached state from localStorage if available
+  // Load cached state from localStorage if available with model risk calculations
   const [twinState, setTwinState] = useState<DigitalTwinState>(() => {
+    let baseState: DigitalTwinState = {
+      ...INITIAL_DIGITAL_TWIN_STATE,
+      telemetryLog: Array.isArray(INITIAL_DIGITAL_TWIN_STATE.telemetryLog) ? INITIAL_DIGITAL_TWIN_STATE.telemetryLog : []
+    };
+
     try {
       const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
         if (parsed && parsed.cityName && Array.isArray(parsed.zones)) {
-          return {
+          baseState = {
             ...parsed,
             telemetryLog: Array.isArray(parsed.telemetryLog) ? parsed.telemetryLog : (INITIAL_DIGITAL_TWIN_STATE.telemetryLog || [])
           };
@@ -60,11 +75,52 @@ export default function App() {
     } catch (err) {
       console.warn('Failed to load cached digital twin state from localStorage:', err);
     }
+
+    const calc = calculateFlashFloodRiskFromModelData({
+      rainIntensityFactor: baseState.rainIntensityFactor,
+      riverDischargeRate: baseState.riverDischargeRate,
+      zones: baseState.zones,
+      soilSaturationPercent: baseState.soilSaturationPercent ?? 78
+    });
+
+    const history = baseState.riskCycleHistory && baseState.riskCycleHistory.length > 0
+      ? baseState.riskCycleHistory
+      : generateInitialRiskHistory(
+          calc.probability,
+          calc.severity,
+          baseState.rainIntensityFactor,
+          baseState.riverDischargeRate,
+          calc.criticalZoneCount
+        );
+
     return {
-      ...INITIAL_DIGITAL_TWIN_STATE,
-      telemetryLog: Array.isArray(INITIAL_DIGITAL_TWIN_STATE.telemetryLog) ? INITIAL_DIGITAL_TWIN_STATE.telemetryLog : []
+      ...baseState,
+      riskDelta: baseState.riskDelta ?? calc.delta,
+      riskCycleHistory: history,
+      isAutoCycleActive: baseState.isAutoCycleActive ?? true,
+      prediction: {
+        ...baseState.prediction,
+        overallRisk: calc.severity,
+        overallProbability: calc.probability,
+        criticalRiskPercent: calc.criticalRiskPercent,
+        factorsBreakdown: calc.factorsBreakdown
+      }
     };
   });
+
+  // 20-Second Automated Flash Flood Risk & Critical % Telemetry Engine
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTwinState((prevState) => {
+        if (prevState.isAutoCycleActive === false) {
+          return prevState;
+        }
+        return executeAutoRiskCycle(prevState, true);
+      });
+    }, 20000); // 20,000ms = exactly every 20 seconds
+
+    return () => clearInterval(interval);
+  }, []);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [isAnalysisOpen, setIsAnalysisOpen] = useState<boolean>(false);
@@ -197,6 +253,8 @@ export default function App() {
             prediction={twinState.prediction}
             onRunPrediction={handleRunPrediction}
             loading={loading}
+            digitalTwinState={twinState}
+            onStateChange={setTwinState}
           />
         )}
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { FloodPredictionModelOutput, SituationReport } from '../types';
+import { FloodPredictionModelOutput, SituationReport, DigitalTwinState } from '../types';
 import { generateSituationReport } from './PredictionEngine';
+import { LiveCriticalRiskTracker } from './LiveCriticalRiskTracker';
 import { Cpu, Activity, BarChart3, TrendingUp, Layers, RefreshCw, AlertTriangle, CheckCircle2, Sparkles, FileText, Copy, Check, Download, Radio, ShieldCheck, MapPin, AlertCircle } from 'lucide-react';
 import { copyToClipboard } from '../utils/clipboard';
 
@@ -8,9 +9,17 @@ interface Props {
   prediction: FloodPredictionModelOutput;
   onRunPrediction: () => void;
   loading: boolean;
+  digitalTwinState?: DigitalTwinState;
+  onStateChange?: (newState: DigitalTwinState) => void;
 }
 
-export const AIFloodPrediction: React.FC<Props> = ({ prediction, onRunPrediction, loading }) => {
+export const AIFloodPrediction: React.FC<Props> = ({
+  prediction,
+  onRunPrediction,
+  loading,
+  digitalTwinState,
+  onStateChange
+}) => {
   const [modelType, setModelType] = useState<'both' | 'unet' | 'lstm'>('both');
   const [situationReport, setSituationReport] = useState<SituationReport | null>(null);
   const [generatingReport, setGeneratingReport] = useState<boolean>(false);
@@ -78,6 +87,11 @@ export const AIFloodPrediction: React.FC<Props> = ({ prediction, onRunPrediction
           <span>{loading ? 'Executing Neural Inference...' : 'Re-run CNN/U-Net & LSTM Model'}</span>
         </button>
       </div>
+
+      {/* 20-Second Automated Model Telemetry & Live Critical % Tracker */}
+      {digitalTwinState && onStateChange && (
+        <LiveCriticalRiskTracker state={digitalTwinState} onStateChange={onStateChange} />
+      )}
 
       {/* Model Selector Bar */}
       <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center justify-between flex-wrap gap-3">

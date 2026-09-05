@@ -1,4 +1,5 @@
-import { DigitalTwinState, CityZone } from '../types';
+import { DigitalTwinState, CityZone, RiskCycleLogEntry } from '../types';
+import { calculateFlashFloodRiskFromModelData } from './flashFloodModelService';
 
 export interface LiveWeatherTelemetry {
   success: boolean;
@@ -86,21 +87,51 @@ export function updateDigitalTwinWithWeatherTelemetry(
     };
   });
 
-  const maxDepth = Math.max(...updatedZones.map(z => z.currentWaterDepthMeters));
-  let overallRisk: 'critical' | 'severe' | 'moderate' | 'low' = 'low';
-  if (maxDepth > 1.5 || precipMmHr > 35) overallRisk = 'critical';
-  else if (maxDepth > 0.6 || precipMmHr > 15) overallRisk = 'severe';
-  else if (maxDepth > 0.1 || precipMmHr > 5) overallRisk = 'moderate';
+  const rainIntensity = digitalTwinImpact.rainIntensityFactor;
+  const riverDischarge = Math.round(digitalTwinImpact.calculatedRiverGaugeMeters * 120);
+
+  const modelCalc = calculateFlashFloodRiskFromModelData({
+    rainIntensityFactor: rainIntensity,
+    riverDischargeRate: riverDischarge,
+    zones: updatedZones,
+    soilSaturationPercent: currentState.soilSaturationPercent ?? 80
+  });
+
+  const prevProb = currentState.prediction?.overallProbability ?? 60;
+  const delta = Number((modelCalc.probability - prevProb).toFixed(1));
+
+  const now = new Date();
+  const timeFormatted = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  const newHistoryEntry: RiskCycleLogEntry = {
+    id: `sync_${Date.now()}`,
+    timestamp: now.toISOString(),
+    timeFormatted,
+    probability: modelCalc.probability,
+    delta,
+    severity: modelCalc.severity,
+    rainfallMmHr: Math.round(rainIntensity * 28),
+    riverDischargeM3s: riverDischarge,
+    criticalZoneCount: modelCalc.criticalZoneCount,
+    isAutoCycle: false
+  };
+
+  const updatedHistory = [newHistoryEntry, ...(currentState.riskCycleHistory || [])].slice(0, 20);
 
   return {
     ...currentState,
     cityName: telemetry.locationName,
-    rainIntensityFactor: digitalTwinImpact.rainIntensityFactor,
-    riverDischargeRate: Math.round(digitalTwinImpact.calculatedRiverGaugeMeters * 120),
+    rainIntensityFactor: rainIntensity,
+    riverDischargeRate: riverDischarge,
+    riskDelta: delta,
+    riskCycleHistory: updatedHistory,
     zones: updatedZones,
     prediction: {
       ...currentState.prediction,
-      overallRisk,
+      overallRisk: modelCalc.severity,
+      overallProbability: modelCalc.probability,
+      criticalRiskPercent: modelCalc.criticalRiskPercent,
+      factorsBreakdown: modelCalc.factorsBreakdown,
       maxPredictedWaterLevelM: digitalTwinImpact.calculatedRiverGaugeMeters,
       locationName: telemetry.locationName,
       timestamp: new Date().toISOString(),

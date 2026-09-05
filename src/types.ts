@@ -27,6 +27,26 @@ export interface CityZone {
   lng: number;
 }
 
+export interface ModelRiskFactorsBreakdown {
+  rainfallContribution: number;
+  riverDischargeContribution: number;
+  soilSaturationContribution: number;
+  zoneInundationContribution: number;
+}
+
+export interface RiskCycleLogEntry {
+  id: string;
+  timestamp: string;
+  timeFormatted: string;
+  probability: number;
+  delta: number;
+  severity: FloodSeverity;
+  rainfallMmHr: number;
+  riverDischargeM3s: number;
+  criticalZoneCount: number;
+  isAutoCycle: boolean;
+}
+
 export interface FloodPredictionModelOutput {
   locationName: string;
   timestamp: string;
@@ -38,6 +58,9 @@ export interface FloodPredictionModelOutput {
   xaiAttribution: Array<{ factor: string; importancePercent: number; explanation: string }>;
   aiConfidenceScore: number;
   overallProbability?: number;
+  criticalRiskPercent?: number;
+  riskDelta?: number;
+  factorsBreakdown?: ModelRiskFactorsBreakdown;
 }
 
 export interface EvacuationRoute {
@@ -95,6 +118,9 @@ export interface DigitalTwinState {
   telemetryLog?: Array<{ timestamp: string; rainfallMmPerHour: number; riverStageMeters: number }>;
   soilSaturationPercent?: number;
   drainageCapacityPercent?: number;
+  riskCycleHistory?: RiskCycleLogEntry[];
+  riskDelta?: number;
+  isAutoCycleActive?: boolean;
 }
 
 export interface HazardEvent {
