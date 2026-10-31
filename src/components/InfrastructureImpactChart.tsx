@@ -107,19 +107,19 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
   }, [impactData]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4 font-mono">
+    <div className="bg-black border border-zinc-800 rounded-xl p-4 sm:p-5 shadow-xl space-y-4 font-mono">
       {/* Header Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-zinc-800 pb-3.5">
         <div className="flex items-center space-x-3">
-          <div className="p-2.5 bg-gradient-to-br from-amber-950 to-red-950 border border-amber-800 rounded-xl shadow-inner">
-            <Building2 className="w-5 h-5 text-amber-400" />
+          <div className="p-2.5 bg-zinc-900 border border-zinc-800 rounded-xl">
+            <Building2 className="w-5 h-5 text-red-500" />
           </div>
           <div>
-            <div className="inline-flex items-center space-x-1.5 text-[10px] text-amber-400 font-bold bg-amber-950/80 border border-amber-800 px-2.5 py-0.5 rounded-full mb-1">
-              <Clock className="w-3 h-3" />
+            <div className="inline-flex items-center space-x-1.5 text-[10px] text-zinc-400 font-bold bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 rounded-full mb-1">
+              <Clock className="w-3 h-3 text-red-500" />
               <span>48-HOUR PREDICTIVE INFRASTRUCTURE DAMAGE FORECAST</span>
             </div>
-            <h3 className="text-base font-extrabold text-white flex items-center space-x-2">
+            <h3 className="text-base font-extrabold text-zinc-100 flex items-center space-x-2">
               <span>Predicted Infrastructure Impact Breakdown</span>
             </h3>
           </div>
@@ -128,16 +128,16 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
         {/* View Mode & Filter Switches */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {/* Zone Selector */}
-          <div className="flex items-center space-x-1 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800 text-[11px]">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex items-center space-x-1 bg-zinc-950 px-2.5 py-1 rounded-xl border border-zinc-800 text-[11px]">
+            <Filter className="w-3.5 h-3.5 text-zinc-400" />
             <select
               value={selectedZoneFilter}
               onChange={(e) => setSelectedZoneFilter(e.target.value)}
-              className="bg-transparent text-slate-200 font-bold focus:outline-none cursor-pointer text-xs"
+              className="bg-transparent text-zinc-200 font-bold focus:outline-none cursor-pointer text-xs"
             >
-              <option value="all" className="bg-slate-900 text-white">All City Zones ({state.zones.length})</option>
+              <option value="all" className="bg-zinc-900 text-zinc-100">All City Zones ({state.zones.length})</option>
               {state.zones.map((zone) => (
-                <option key={zone.id} value={zone.id} className="bg-slate-900 text-slate-200">
+                <option key={zone.id} value={zone.id} className="bg-zinc-900 text-zinc-200">
                   {zone.name}
                 </option>
               ))}
@@ -145,13 +145,13 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
           </div>
 
           {/* View Mode Toggle Button */}
-          <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px]">
+          <div className="flex items-center bg-zinc-950 p-1 rounded-xl border border-zinc-800 text-[11px]">
             <button
               onClick={() => setViewMode('severity')}
               className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
                 viewMode === 'severity'
-                  ? 'bg-amber-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-zinc-900 text-red-400 border border-red-500/50 shadow-sm'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               By Risk Severity Level
@@ -160,8 +160,8 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
               onClick={() => setViewMode('type')}
               className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
                 viewMode === 'type'
-                  ? 'bg-cyan-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-zinc-900 text-red-400 border border-red-500/50 shadow-sm'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               By Asset Category
@@ -172,53 +172,53 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
 
       {/* Metric Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono">
-        <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 shadow">
-          <div className="text-[10px] text-slate-400 uppercase font-bold flex items-center space-x-1">
-            <Building2 className="w-3.5 h-3.5 text-amber-400" />
+        <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 shadow">
+          <div className="text-[10px] text-zinc-400 uppercase font-bold flex items-center space-x-1">
+            <Building2 className="w-3.5 h-3.5 text-zinc-400" />
             <span>Peak Impacted Buildings</span>
           </div>
-          <div className="text-lg sm:text-xl font-extrabold text-amber-400 mt-1">
-            {peakData.buildingsImpacted.toLocaleString()} <span className="text-xs font-normal text-slate-500">units</span>
+          <div className="text-lg sm:text-xl font-extrabold text-zinc-100 mt-1">
+            {peakData.buildingsImpacted.toLocaleString()} <span className="text-xs font-normal text-zinc-500">units</span>
           </div>
-          <div className="text-[9px] text-slate-400 mt-1">Predicted at {peakData.timeLabel}</div>
+          <div className="text-[9px] text-zinc-400 mt-1">Predicted at {peakData.timeLabel}</div>
         </div>
 
-        <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 shadow">
-          <div className="text-[10px] text-slate-400 uppercase font-bold flex items-center space-x-1">
-            <Route className="w-3.5 h-3.5 text-red-400" />
+        <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 shadow">
+          <div className="text-[10px] text-zinc-400 uppercase font-bold flex items-center space-x-1">
+            <Route className="w-3.5 h-3.5 text-red-500" />
             <span>Road Segments Cut-off</span>
           </div>
-          <div className="text-lg sm:text-xl font-extrabold text-red-400 mt-1">
-            {peakData.roadSegmentsCutoff} <span className="text-xs font-normal text-slate-500">segments</span>
+          <div className="text-lg sm:text-xl font-extrabold text-red-500 mt-1">
+            {peakData.roadSegmentsCutoff} <span className="text-xs font-normal text-zinc-500">segments</span>
           </div>
-          <div className="text-[9px] text-slate-400 mt-1">Inundated Roads (&gt;0.3m water)</div>
+          <div className="text-[9px] text-zinc-400 mt-1">Inundated Roads (&gt;0.3m water)</div>
         </div>
 
-        <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 shadow">
-          <div className="text-[10px] text-slate-400 uppercase font-bold flex items-center space-x-1">
-            <Zap className="w-3.5 h-3.5 text-cyan-400" />
+        <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 shadow">
+          <div className="text-[10px] text-zinc-400 uppercase font-bold flex items-center space-x-1">
+            <Zap className="w-3.5 h-3.5 text-zinc-300" />
             <span>Power & Water Nodes</span>
           </div>
-          <div className="text-lg sm:text-xl font-extrabold text-cyan-400 mt-1">
-            {peakData.powerGridNodesOffline} <span className="text-xs font-normal text-slate-500">nodes</span>
+          <div className="text-lg sm:text-xl font-extrabold text-zinc-200 mt-1">
+            {peakData.powerGridNodesOffline} <span className="text-xs font-normal text-zinc-500">nodes</span>
           </div>
-          <div className="text-[9px] text-slate-400 mt-1">Grid Substations at Risk</div>
+          <div className="text-[9px] text-zinc-400 mt-1">Grid Substations at Risk</div>
         </div>
 
-        <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 shadow">
-          <div className="text-[10px] text-slate-400 uppercase font-bold flex items-center space-x-1">
-            <ShieldAlert className="w-3.5 h-3.5 text-purple-400" />
+        <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 shadow">
+          <div className="text-[10px] text-zinc-400 uppercase font-bold flex items-center space-x-1">
+            <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
             <span>Critical Facilities</span>
           </div>
-          <div className="text-lg sm:text-xl font-extrabold text-purple-400 mt-1">
-            {peakData.criticalFacilitiesThreatened} <span className="text-xs font-normal text-slate-500">facilities</span>
+          <div className="text-lg sm:text-xl font-extrabold text-red-400 mt-1">
+            {peakData.criticalFacilitiesThreatened} <span className="text-xs font-normal text-zinc-500">facilities</span>
           </div>
-          <div className="text-[9px] text-slate-400 mt-1">Hospitals, Schools & Shelters</div>
+          <div className="text-[9px] text-zinc-400 mt-1">Hospitals, Schools & Shelters</div>
         </div>
       </div>
 
       {/* Main Recharts Bar Chart Container */}
-      <div className="bg-slate-950 rounded-xl border border-slate-800 p-4 shadow-2xl relative">
+      <div className="bg-zinc-950 rounded-xl border border-zinc-800 p-4 shadow-2xl relative">
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -226,25 +226,25 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
               margin={{ top: 15, right: 15, left: 0, bottom: 5 }}
               barGap={4}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
               <XAxis
                 dataKey="timeLabel"
-                stroke="#cbd5e1"
-                tick={{ fill: '#cbd5e1', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
+                stroke="#71717a"
+                tick={{ fill: '#71717a', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
               />
               <YAxis
-                stroke="#38bdf8"
-                tick={{ fill: '#38bdf8', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
+                stroke="#71717a"
+                tick={{ fill: '#71717a', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
                 allowDecimals={false}
               />
               <Tooltip
                 content={({ active, payload, label }) => {
                   if (!active || !payload || !payload.length) return null;
                   return (
-                    <div className="bg-slate-950 border border-slate-800 p-3 rounded-xl shadow-2xl font-mono text-xs text-slate-200 space-y-1.5 max-w-xs">
-                      <div className="font-bold text-cyan-400 border-b border-slate-800 pb-1 flex justify-between items-center">
+                    <div className="bg-zinc-950 border border-zinc-800 p-3 rounded-xl shadow-2xl font-mono text-xs text-zinc-200 space-y-1.5 max-w-xs">
+                      <div className="font-bold text-red-400 border-b border-zinc-800 pb-1 flex justify-between items-center">
                         <span>Forecast Horizon: {label}</span>
-                        <span className="text-[10px] bg-slate-900 px-1.5 py-0.5 rounded text-slate-400">
+                        <span className="text-[10px] bg-zinc-900 px-1.5 py-0.5 rounded text-zinc-400">
                           Rain Intensity x{rainMultiplier}
                         </span>
                       </div>
@@ -253,9 +253,9 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
                           <div key={index} className="flex justify-between items-center space-x-3">
                             <span className="flex items-center space-x-1.5">
                               <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                              <span className="text-slate-300 font-medium">{entry.name}:</span>
+                              <span className="text-zinc-300 font-medium">{entry.name}:</span>
                             </span>
-                            <span className="font-bold text-white">{entry.value.toLocaleString()}</span>
+                            <span className="font-bold text-zinc-100">{entry.value.toLocaleString()}</span>
                           </div>
                         ))}
                       </div>
@@ -280,21 +280,21 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
                     dataKey="severeImpact"
                     name="Severe Surge (1.0 - 2.0m)"
                     stackId="a"
-                    fill="#f97316"
+                    fill="#dc2626"
                     radius={[0, 0, 0, 0]}
                   />
                   <Bar
                     dataKey="moderateImpact"
                     name="Moderate Risk (0.3 - 1.0m)"
                     stackId="a"
-                    fill="#eab308"
+                    fill="#71717a"
                     radius={[0, 0, 0, 0]}
                   />
                   <Bar
                     dataKey="lowImpact"
                     name="Low Baseline (<0.3m)"
                     stackId="a"
-                    fill="#06b6d4"
+                    fill="#3f3f46"
                     radius={[4, 4, 0, 0]}
                   />
                 </>
@@ -303,25 +303,25 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
                   <Bar
                     dataKey="buildingsImpacted"
                     name="Impacted Buildings"
-                    fill="#f59e0b"
+                    fill="#ef4444"
                     radius={[4, 4, 0, 0]}
                   />
                   <Bar
                     dataKey="roadSegmentsCutoff"
                     name="Road Segments Cut-off"
-                    fill="#ef4444"
+                    fill="#b91c1c"
                     radius={[4, 4, 0, 0]}
                   />
                   <Bar
                     dataKey="powerGridNodesOffline"
                     name="Power/Water Nodes"
-                    fill="#38bdf8"
+                    fill="#a1a1aa"
                     radius={[4, 4, 0, 0]}
                   />
                   <Bar
                     dataKey="criticalFacilitiesThreatened"
                     name="Critical Facilities"
-                    fill="#a855f7"
+                    fill="#e4e4e7"
                     radius={[4, 4, 0, 0]}
                   />
                 </>
@@ -332,9 +332,9 @@ export const InfrastructureImpactChart: React.FC<Props> = ({ state }) => {
       </div>
 
       {/* Footer Insight Note */}
-      <div className="flex flex-col sm:flex-row items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-800 font-mono">
+      <div className="flex flex-col sm:flex-row items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-800 font-mono">
         <div>Predictive hydrograph model synchronized with DISASTER-X GIS topography map layers.</div>
-        <div className="text-amber-400/90 font-bold">Peak Risk Horizon: T+18h to T+24h</div>
+        <div className="text-red-400 font-bold">Peak Risk Horizon: T+18h to T+24h</div>
       </div>
     </div>
   );

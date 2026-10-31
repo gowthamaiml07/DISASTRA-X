@@ -290,10 +290,10 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
 
       L.control.zoom({ position: 'topright' }).addTo(map);
 
-      // Dark theme map tiles
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-        maxZoom: 19
+      // Tactical Dark theme GIS tiles (ESRI Dark Gray Canvas Base - Clean, No Watermark)
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '&copy; Esri, DeLorme, NAVTEQ &mdash; Tactical Route Navigation',
+        maxZoom: 18
       }).addTo(map);
 
       routePolylineGroup.current = L.layerGroup().addTo(map);
@@ -433,6 +433,7 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
   }, [safeUserLat, safeUserLng, selectedShelter, isDirectPathFlooded, routeWaypoints, state?.zones, shelters, defaultLat, defaultLng]);
 
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${safeUserLat},${safeUserLng}&destination=${safeShelterLat},${safeShelterLng}&travelmode=${transportMode === 'vehicle' ? 'driving' : 'walking'}`;
+  const selfPlaceGmapsUrl = `https://www.google.com/maps?q=${safeUserLat},${safeUserLng}`;
 
   const handleCopyShare = () => {
     copyToClipboard(googleMapsUrl).then(success => {
@@ -607,18 +608,46 @@ export const SafetyNavigation: React.FC<SafetyNavigationProps> = ({ state }) => 
 
             {/* Selected Shelter Selector */}
             <div className="space-y-1.5">
-              <label className="text-[10px] text-slate-400 font-bold uppercase block">Target High Ground Shelter</label>
-              <select
-                value={activeShelterId}
-                onChange={(e) => setActiveShelterId(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-cyan-500 text-white px-3 py-2.5 rounded-xl text-xs focus:outline-none font-mono cursor-pointer"
-              >
-                {shelters.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.elevationM}m Elev • {s.currentOccupancy}/{s.capacity} Capacity)
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[10px] text-slate-400 font-bold uppercase">
+                  Target High Ground Shelter
+                </label>
+                <a
+                  href={selfPlaceGmapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center space-x-1 text-[10px] font-bold text-cyan-400 hover:text-cyan-300 bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-800/80 px-2 py-0.5 rounded-md transition shadow-xs cursor-pointer group"
+                  title="Open self place (current GPS location) on Google Maps"
+                >
+                  <MapPin className="w-3 h-3 text-cyan-400 group-hover:scale-110 transition-transform" />
+                  <span>Self Place (GMap)</span>
+                  <ExternalLink className="w-2.5 h-2.5 opacity-80" />
+                </a>
+              </div>
+              <div className="flex gap-2 items-stretch">
+                <select
+                  value={activeShelterId}
+                  onChange={(e) => setActiveShelterId(e.target.value)}
+                  className="flex-1 min-w-0 bg-slate-950 border border-slate-800 focus:border-cyan-500 text-white px-3 py-2.5 rounded-xl text-xs focus:outline-none font-mono cursor-pointer truncate"
+                >
+                  {shelters.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.elevationM}m Elev • {s.currentOccupancy}/{s.capacity} Capacity)
+                    </option>
+                  ))}
+                </select>
+                <a
+                  href={selfPlaceGmapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-slate-950 hover:bg-cyan-950/60 border border-slate-800 hover:border-cyan-500/80 text-cyan-400 px-3 rounded-xl flex items-center justify-center space-x-1.5 text-xs font-mono transition flex-shrink-0 cursor-pointer"
+                  title="Open Self Place (My Location) on Google Maps"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden sm:inline text-[11px] font-bold">Self GMap</span>
+                  <ExternalLink className="w-3 h-3 opacity-70" />
+                </a>
+              </div>
             </div>
 
             <button

@@ -66,31 +66,31 @@ export const PrecipitationCorrelationChart: React.FC<Props> = ({ state }) => {
   const peakLevel = Math.max(...chartData.map(d => d.waterLevel));
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+    <div className="bg-black border border-zinc-800 rounded-xl p-4 sm:p-5 shadow-xl space-y-4 font-mono">
       
       {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
         <div>
-          <div className="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-950 to-cyan-950 text-cyan-400 border border-cyan-800 text-xs px-3 py-1 rounded-full font-mono mb-1.5">
-            <Activity className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+          <div className="inline-flex items-center space-x-2 bg-zinc-900 text-zinc-300 border border-zinc-700 text-xs px-3 py-1 rounded-full font-mono mb-1.5">
+            <Activity className="w-3.5 h-3.5 text-red-500 animate-pulse" />
             <span>24-HOUR HYDROGRAPH CORRELATION ANALYSIS (RECHARTS)</span>
           </div>
-          <h3 className="text-xl font-extrabold text-white flex items-center space-x-2">
+          <h3 className="text-lg sm:text-xl font-bold text-zinc-100 flex items-center space-x-2">
             <span>Precipitation vs. Water Level Crest Dynamics</span>
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-zinc-400 mt-0.5">
             Multi-line time-series correlation demonstrating the ~3.5-hour hydrological lag between peak precipitation bursts (mm/hr) and river stage crests (meters).
           </p>
         </div>
 
         {/* Dynamic Telemetry Badges */}
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-          <div className="bg-cyan-950/80 border border-cyan-800 text-cyan-300 px-3 py-1.5 rounded-xl flex items-center space-x-1.5 font-bold">
-            <CloudRain className="w-3.5 h-3.5 text-cyan-400" />
+          <div className="bg-zinc-950 border border-zinc-800 text-zinc-300 px-3 py-1.5 rounded-xl flex items-center space-x-1.5 font-bold">
+            <CloudRain className="w-3.5 h-3.5 text-zinc-400" />
             <span>Peak Rain: {peakRain} mm/h</span>
           </div>
 
-          <div className="bg-red-950/80 border border-red-800 text-red-300 px-3 py-1.5 rounded-xl flex items-center space-x-1.5 font-bold">
+          <div className="bg-zinc-950 border border-red-500/50 text-red-400 px-3 py-1.5 rounded-xl flex items-center space-x-1.5 font-bold">
             <Waves className="w-3.5 h-3.5 text-red-400" />
             <span>Peak Level: {peakLevel.toFixed(2)}m</span>
           </div>
@@ -103,21 +103,21 @@ export const PrecipitationCorrelationChart: React.FC<Props> = ({ state }) => {
           <ComposedChart data={chartData} margin={{ top: 10, right: 20, bottom: 20, left: 10 }}>
             <defs>
               <linearGradient id="rainGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.4} />
-                <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
+                <stop offset="5%" stopColor="#71717a" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="#71717a" stopOpacity={0.0} />
               </linearGradient>
               <linearGradient id="levelGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.5} />
+                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.4} />
                 <stop offset="95%" stopColor="#ef4444" stopOpacity={0.0} />
               </linearGradient>
             </defs>
 
-            <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
             
             <XAxis
               dataKey="time"
-              stroke="#cbd5e1"
-              tick={{ fill: '#cbd5e1', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
+              stroke="#71717a"
+              tick={{ fill: '#71717a', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
               dy={8}
             />
 
@@ -125,8 +125,8 @@ export const PrecipitationCorrelationChart: React.FC<Props> = ({ state }) => {
             <YAxis
               yAxisId="left"
               orientation="left"
-              stroke="#38bdf8"
-              tick={{ fill: '#38bdf8', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
+              stroke="#71717a"
+              tick={{ fill: '#71717a', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
               unit=" mm/h"
               domain={[0, 'dataMax + 20']}
             />
@@ -135,23 +135,23 @@ export const PrecipitationCorrelationChart: React.FC<Props> = ({ state }) => {
             <YAxis
               yAxisId="right"
               orientation="right"
-              stroke="#f87171"
-              tick={{ fill: '#f87171', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
+              stroke="#ef4444"
+              tick={{ fill: '#ef4444', fontSize: 11, fontWeight: 'bold', fontFamily: 'monospace' }}
               unit="m"
               domain={[0, 'dataMax + 0.5']}
             />
 
             <Tooltip
               contentStyle={{
-                backgroundColor: '#090d16',
-                borderColor: '#1e293b',
+                backgroundColor: '#09090b',
+                borderColor: '#27272a',
                 borderRadius: '0.75rem',
-                color: '#f8fafc',
+                color: '#f4f4f5',
                 fontSize: '12px',
                 fontFamily: 'monospace',
-                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)'
+                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.7)'
               }}
-              labelStyle={{ color: '#38bdf8', fontWeight: 'bold' }}
+              labelStyle={{ color: '#ef4444', fontWeight: 'bold' }}
               formatter={(value: any, name: any) => {
                 if (name === 'Precipitation Rate') return [`${value} mm/hr`, 'Precipitation Rate'];
                 if (name === 'Historic Water Level') return [`${value} m`, 'Water Level'];
@@ -172,7 +172,7 @@ export const PrecipitationCorrelationChart: React.FC<Props> = ({ state }) => {
               type="monotone"
               dataKey="precipitation"
               name="Precipitation Rate"
-              stroke="#38bdf8"
+              stroke="#71717a"
               strokeWidth={2}
               fill="url(#rainGradient)"
             />
@@ -184,9 +184,9 @@ export const PrecipitationCorrelationChart: React.FC<Props> = ({ state }) => {
               dataKey="waterLevel"
               name="Historic Water Level"
               stroke="#ef4444"
-              strokeWidth={3}
+              strokeWidth={2.5}
               dot={{ r: 3, fill: '#ef4444' }}
-              activeDot={{ r: 6, fill: '#f87171', stroke: '#fff', strokeWidth: 2 }}
+              activeDot={{ r: 5, fill: '#ffffff', stroke: '#ef4444', strokeWidth: 2 }}
             />
 
             {/* Secondary Line for Soil Saturation */}
@@ -195,7 +195,7 @@ export const PrecipitationCorrelationChart: React.FC<Props> = ({ state }) => {
               type="monotone"
               dataKey="soilSaturation"
               name="Soil Saturation"
-              stroke="#a855f7"
+              stroke="#a1a1aa"
               strokeWidth={1.5}
               strokeDasharray="4 4"
               dot={false}
@@ -205,14 +205,14 @@ export const PrecipitationCorrelationChart: React.FC<Props> = ({ state }) => {
       </div>
 
       {/* Insight Summary Footer */}
-      <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs font-mono text-slate-300 flex items-center justify-between">
+      <div className="bg-zinc-950 p-3.5 rounded-xl border border-zinc-800 text-xs font-mono text-zinc-400 flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <Info className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+          <Info className="w-4 h-4 text-red-500 flex-shrink-0" />
           <span>
             Hydrological Runoff Lag: Rainfall intensity peaks at T-12h; watershed runoff accumulation drives maximum river gauge crest {state.prediction.peakInundationHour}h later.
           </span>
         </div>
-        <div className="text-emerald-400 font-bold hidden sm:block flex-shrink-0">
+        <div className="text-zinc-300 font-bold hidden sm:block flex-shrink-0">
           ✓ REAL-TIME CORRELATION ACTIVE
         </div>
       </div>

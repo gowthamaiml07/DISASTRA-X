@@ -774,13 +774,45 @@ export function findMatchingQA(userQuery: string): QAItem | null {
   return bestMatch;
 }
 
+export interface UserLocationContextForQA {
+  coords?: {
+    lat: number;
+    lng: number;
+    accuracy?: number;
+    altitude?: number | null;
+  };
+  address?: {
+    formattedAddress?: string;
+    landmark?: string;
+    subdivision?: string;
+    district?: string;
+    state?: string;
+    pincode?: string;
+  } | null;
+  nearestShelter?: {
+    name: string;
+    distanceKm: number;
+    estimatedDriveMins: number;
+    estimatedWalkMins: number;
+    lat: number;
+    lng: number;
+  } | null;
+  userRisk?: {
+    severity: string;
+    estimatedFloodDepthM: number;
+    description: string;
+    recommendedAction: string;
+  } | null;
+}
+
 /**
  * Formats Q&A and disaster telemetry into a natural, conversational ChatGPT-style markdown response.
  */
 export function formatStructuredQAResponse(
   qaItem: QAItem | null,
   userQuery: string,
-  state?: DigitalTwinState | any
+  state?: DigitalTwinState | any,
+  userLocation?: UserLocationContextForQA | null
 ): string {
   const city = state?.cityName || 'Wayanad Sector';
   const gauge = state?.prediction?.maxPredictedWaterLevelM?.toFixed(2) || (state?.riverGaugeMeters ? Number(state.riverGaugeMeters).toFixed(2) : '8.45');
@@ -793,12 +825,15 @@ export function formatStructuredQAResponse(
   const primaryRoute = safeRoute?.routeName || 'Ridge Bypass Highway (Route Alpha)';
   const primaryRouteTime = safeRoute?.estimatedTimeMins || 18;
   const primaryRouteDist = safeRoute?.distanceKm || 9.2;
-  const primaryOrigin = safeRoute?.originZone || state?.zones?.[0]?.name || `${city} Origin Zone`;
-  const primaryShelter = safeRoute?.destinationShelter || 'Designated High-Ground Relief Shelter';
+  const primaryOrigin = userLocation?.address?.landmark || safeRoute?.originZone || state?.zones?.[0]?.name || `${city} Origin Zone`;
+  const primaryShelter = userLocation?.nearestShelter?.name || safeRoute?.destinationShelter || 'Designated High-Ground Relief Shelter';
 
   // Construct precise Google Maps directions URL
   let gmapUrl = '';
-  if (safeRoute?.waypoints && Array.isArray(safeRoute.waypoints) && safeRoute.waypoints.length > 0) {
+  if (userLocation?.coords?.lat && userLocation?.coords?.lng && userLocation?.nearestShelter?.lat && userLocation?.nearestShelter?.lng) {
+    // Exact GPS coordinate origin to shelter destination!
+    gmapUrl = `https://www.google.com/maps/dir/?api=1&origin=${userLocation.coords.lat},${userLocation.coords.lng}&destination=${userLocation.nearestShelter.lat},${userLocation.nearestShelter.lng}&travelmode=driving`;
+  } else if (safeRoute?.waypoints && Array.isArray(safeRoute.waypoints) && safeRoute.waypoints.length > 0) {
     const origWp = safeRoute.waypoints[0];
     const destWp = safeRoute.waypoints[safeRoute.waypoints.length - 1];
     gmapUrl = `https://www.google.com/maps/dir/?api=1&origin=${origWp.lat},${origWp.lng}&destination=${destWp.lat},${destWp.lng}&travelmode=driving`;
@@ -826,7 +861,32 @@ export function formatStructuredQAResponse(
   let tacticalSteps = '';
   const lowerQ = userQuery.toLowerCase();
 
-  if (lowerQ.includes('zone') || lowerQ.includes('high risk') || lowerQ.includes('risk right now') || lowerQ.includes('worst affected')) {
+  // If user specifically asked about their safety, location, or nearest shelter and we have live coordinates
+  if ((lowerQ.includes('safe') || lowerQ.includes('danger') || lowerQ.includes('my location') || lowerQ.includes('am i') || lowerQ.includes('where should i go')) && userLocation?.coords) {
+    const riskStatus = userLocation.userRisk?.severity?.toUpperCase() || 'MODERATE';
+    const riskDesc = userLocation.userRisk?.description || 'Your location is being tracked by DISASTER-X live telemetry.';
+    const recAction = userLocation.userRisk?.recommendedAction || 'Keep emergency kit accessible and monitor regional bulletins.';
+    const shelterDist = userLocation.nearestShelter ? `${userLocation.nearestShelter.distanceKm} km` : 'nearby';
+    const shelterEta = userLocation.nearestShelter ? `~${userLocation.nearestShelter.estimatedDriveMins} mins drive / ~${userLocation.nearestShelter.estimatedWalkMins} mins walk` : '~15 mins';
+
+    tacticalSteps = `### 📍 Live Safety Assessment for Your Location
+
+- **Your Coordinates:** **${userLocation.coords.lat.toFixed(4)}°N, ${userLocation.coords.lng.toFixed(4)}°E** (±${userLocation.coords.accuracy || 10}m GPS fix)
+- **Detected Area:** **${userLocation.address?.formattedAddress || userLocation.address?.landmark || city}**
+- **Current Live Risk Level:** **${riskStatus}** (Est. Flood Depth: **${userLocation.userRisk?.estimatedFloodDepthM ?? 0}m**)
+- **Condition Analysis:** ${riskDesc}
+- **Recommended Directive:** **${recAction}**
+
+#### 🛡️ Nearest High-Ground Emergency Shelter:
+- **Shelter Name:** **${primaryShelter}**
+- **Distance to Shelter:** **${shelterDist}** (${shelterEta})
+- **Direct Turn-by-Turn GPS Navigation:** [🗺️ Navigate From My Current Location to Shelter on Google Maps](${gmapUrl})
+
+**Immediate Action Steps:**
+1. ${riskStatus === 'CRITICAL' || riskStatus === 'SEVERE' ? '**Evacuate Now:** Tap the Google Maps route link above to start turn-by-turn high-ground navigation immediately.' : '**Stay Vigilant:** Your sector is currently safe/moderate. Keep phones fully charged and monitor river sensors.'}
+2. **Never Cross Moving Water:** Avoid flooded roadways and waterlogged dips.
+3. **Emergency Helplines:** If trapped or needing rescue assistance, call **112** or District DEOC **1077**.`;
+  } else if (lowerQ.includes('zone') || lowerQ.includes('high risk') || lowerQ.includes('risk right now') || lowerQ.includes('worst affected')) {
     const zonesList = state?.zones && state.zones.length > 0 
       ? state.zones.map((z: any) => `- **${z.name}:** Status: **${(z.status || 'at_risk').toUpperCase()}** | Current Water Depth: **${(z.currentWaterDepthMeters || 0).toFixed(2)}m** (24h Projected: **${(z.predictedWaterDepth24h || 0).toFixed(2)}m**) | Elevation: **${z.elevationMeters || 0}m**`).join('\n')
       : `- **Sector Alpha (Riverbank Basin):** Water Depth 1.85m (**INUNDATED**)\n- **Sector Beta (Downtown Plaza):** Water Depth 0.92m (**HIGH RISK**)\n- **Sector Gamma (Eastern Residential):** Water Depth 0.35m (**MODERATE**)\n- **Sector Delta (North Ridge High Ground):** Water Depth 0.00m (**SAFE HIGH GROUND**)`;
@@ -917,6 +977,12 @@ Pack these essential items in a lightweight, waterproof backpack:
 4. **Live Route Directions:** [🗺️ Open Live GPS Evacuation Route on Google Maps](${gmapUrl})`;
   }
 
+  const locationSnippet = userLocation?.coords
+    ? `\n- **Your Live Location:** **${userLocation.coords.lat.toFixed(4)}°N, ${userLocation.coords.lng.toFixed(4)}°E** (GPS ±${userLocation.coords.accuracy || 10}m) | **${userLocation.address?.landmark || userLocation.address?.formattedAddress?.split(',')[0] || 'Current Area'}**
+- **Distance to Nearest High-Ground Shelter:** **${userLocation.nearestShelter?.distanceKm ?? primaryRouteDist} km** (~${userLocation.nearestShelter?.estimatedDriveMins ?? primaryRouteTime} mins)
+- **Direct Navigation:** [🗺️ Navigate to ${userLocation.nearestShelter?.name || primaryShelter}](${gmapUrl})`
+    : '';
+
   return `${directAnswer}
 
 ### Current Telemetry & Situation Overview
@@ -924,7 +990,7 @@ Pack these essential items in a lightweight, waterproof backpack:
 - **River Gauge Level:** **${gauge} meters** (+0.35m/hr surge rate)
 - **Hazard Risk Level:** **${overallRisk}** (${confidence}% Model Confidence)
 - **Primary Dry Route:** **${primaryRoute}** (~${primaryRouteTime} mins to ${primaryShelter})
-- **Active Rescue Watercraft:** **${boats} Motorized Rescue Boats (IRBs)** deployed
+- **Active Rescue Watercraft:** **${boats} Motorized Rescue Boats (IRBs)** deployed${locationSnippet}
 
 ${tacticalSteps}
 

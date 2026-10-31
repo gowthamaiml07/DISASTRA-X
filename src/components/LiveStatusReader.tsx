@@ -41,6 +41,8 @@ export const LiveStatusReader: React.FC<LiveStatusReaderProps> = ({ state, class
   const [pitch, setPitch] = useState<number>(1.0); // 0.5 to 1.5
   const [selectedVoiceURI, setSelectedVoiceURI] = useState<string>('');
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  // Auto Voice Play on Danger (OFF by default: "off the auto voice play if the danger")
+  const [autoVoiceOnDanger, setAutoVoiceOnDanger] = useState<boolean>(false);
 
   // Announcements History & ARIA Live text
   const [ariaLiveText, setAriaLiveText] = useState<string>('');
@@ -164,15 +166,20 @@ export const LiveStatusReader: React.FC<LiveStatusReaderProps> = ({ state, class
     }
   };
 
-  // Monitor status changes & auto-trigger on transition to CRITICAL
+  // Monitor status changes & handle critical danger transition (Auto voice play is OFF by default)
   useEffect(() => {
     const currentRisk = state.prediction.overallRisk;
     if (previousRiskRef.current !== 'critical' && currentRisk === 'critical') {
-      // Risk spiked to critical!
-      speakAnnouncement(`CRITICAL ALERT TRIPPED! Flood risk elevated to Critical in ${state.cityName}. Immediate action required.`);
+      // Risk spiked to critical! Keep screen readers updated via ARIA assertive live region
+      setAriaAssertiveAlert(`EMERGENCY: Flood risk elevated to Critical in ${state.cityName}. Immediate action required.`);
+      
+      // Auto voice speech playback is OFF by default as requested
+      if (autoVoiceOnDanger) {
+        speakAnnouncement(`CRITICAL ALERT TRIPPED! Flood risk elevated to Critical in ${state.cityName}. Immediate action required.`);
+      }
     }
     previousRiskRef.current = currentRisk;
-  }, [state.prediction.overallRisk, state.cityName, speakAnnouncement]);
+  }, [state.prediction.overallRisk, state.cityName, speakAnnouncement, autoVoiceOnDanger]);
 
   // Periodic Timer effect when auto-reader is enabled
   useEffect(() => {
@@ -366,6 +373,52 @@ export const LiveStatusReader: React.FC<LiveStatusReaderProps> = ({ state, class
                       <span>Announce Now</span>
                     </button>
                   )}
+                </div>
+              </div>
+
+              {/* Auto Voice on Danger Trigger Option (OFF by default) */}
+              <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5 pr-2">
+                    <div className="flex items-center space-x-1.5">
+                      <VolumeX className="w-3.5 h-3.5 text-red-400" />
+                      <span className="font-bold text-white text-xs block">Auto Voice on Danger</span>
+                      <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono font-bold uppercase ${
+                        autoVoiceOnDanger
+                          ? 'bg-red-500 text-slate-950'
+                          : 'bg-slate-800 text-slate-400 border border-slate-700'
+                      }`}>
+                        {autoVoiceOnDanger ? 'ON' : 'OFF'}
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-slate-400 block font-sans">
+                      Automatically speak aloud when flood risk transitions to Critical danger (Currently OFF)
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (autoVoiceOnDanger) {
+                        setAutoVoiceOnDanger(false);
+                        stopSpeech();
+                      } else {
+                        setAutoVoiceOnDanger(true);
+                      }
+                    }}
+                    role="switch"
+                    aria-checked={autoVoiceOnDanger}
+                    aria-label="Toggle auto voice playback on danger"
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      autoVoiceOnDanger ? 'bg-red-500' : 'bg-slate-800'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        autoVoiceOnDanger ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
                 </div>
               </div>
 

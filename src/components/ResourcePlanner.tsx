@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ResourceAllocation, AITacticalPlan, DigitalTwinState } from '../types';
-import { Truck, Anchor, Ambulance, Shield, Home, Droplets, Box, ArrowUpRight, CheckCircle2, Sparkles, Navigation, Plane, ExternalLink, RefreshCw, AlertCircle, MapPin, Radio, Zap, ShieldAlert, Sliders, ToggleLeft, ToggleRight, Clock, Flame } from 'lucide-react';
+import { Truck, Anchor, Ambulance, Shield, Home, Droplets, Box, ArrowUpRight, CheckCircle2, Sparkles, Navigation, Plane, ExternalLink, RefreshCw, AlertCircle, MapPin, Radio, Zap, ShieldAlert, Sliders, ToggleLeft, ToggleRight, Clock, Flame, FileText, Download, Printer } from 'lucide-react';
+import { generateTacticalPDF, generateNDRFTacticalPDFReport } from '../utils/ndrfTacticalPdfGenerator';
 
 interface Props {
   resources: ResourceAllocation;
@@ -109,36 +110,36 @@ export const ResourcePlanner: React.FC<Props> = ({
       return {
         label: 'MAXIMUM SURGE',
         description: 'Full mobile fleet deployment (+35% to +50% extra backup units for catastrophic flood survival)',
-        badgeColor: 'bg-red-950 text-red-300 border-red-800',
+        badgeColor: 'bg-red-950/80 text-red-400 border-red-500/50',
         textColor: 'text-red-400',
-        accentBg: 'bg-red-500',
+        accentBg: 'bg-red-600',
         icon: Flame
       };
     } else if (val >= 110) {
       return {
         label: 'RAPID SURGE',
         description: 'Pre-emptive asset staging (+10% to +25% safety reserve ahead of flood crest)',
-        badgeColor: 'bg-amber-950 text-amber-300 border-amber-800',
-        textColor: 'text-amber-400',
-        accentBg: 'bg-amber-500',
+        badgeColor: 'bg-red-950/40 text-red-300 border-red-500/30',
+        textColor: 'text-red-400',
+        accentBg: 'bg-red-700',
         icon: Zap
       };
     } else if (val >= 85) {
       return {
         label: 'STANDARD BALANCED',
         description: '1:1 Direct match with CNN flood inundation baseline requirements',
-        badgeColor: 'bg-cyan-950 text-cyan-300 border-cyan-800',
-        textColor: 'text-cyan-400',
-        accentBg: 'bg-cyan-500',
+        badgeColor: 'bg-zinc-900 text-zinc-300 border-zinc-700',
+        textColor: 'text-zinc-300',
+        accentBg: 'bg-zinc-700',
         icon: Sliders
       };
     } else {
       return {
         label: 'CONSERVATIVE',
         description: 'Minimal essential allocation to conserve municipal reserve assets & fuel',
-        badgeColor: 'bg-emerald-950 text-emerald-300 border-emerald-800',
-        textColor: 'text-emerald-400',
-        accentBg: 'bg-emerald-500',
+        badgeColor: 'bg-zinc-900 text-zinc-400 border-zinc-800',
+        textColor: 'text-zinc-400',
+        accentBg: 'bg-zinc-800',
         icon: Shield
       };
     }
@@ -246,19 +247,37 @@ export const ResourcePlanner: React.FC<Props> = ({
     executeDispatchWithIntensity(autoScaleIntensity, true);
   };
 
+  const [isExportingPDF, setIsExportingPDF] = useState<boolean>(false);
+
   const handleGenerateTacticalPlan = async () => {
     setLoadingPlan(true);
     try {
+      const activeCity = digitalTwinState?.cityName || "Wayanad Sector";
+      const baseLat = digitalTwinState?.zones?.[0]?.lat || 11.5284;
+      const baseLng = digitalTwinState?.zones?.[0]?.lng || 76.1437;
+      const critZones = (digitalTwinState?.zones || []).filter(
+        (z) => z.riskLevel === 'critical' || z.riskLevel === 'severe'
+      );
+      const maxWaterDepth = Math.max(
+        ...(digitalTwinState?.zones?.map((z) => z.currentWaterDepthMeters || 0) || [2.4])
+      );
+      const popAtRisk = (digitalTwinState?.zones || []).reduce(
+        (acc, z) => acc + (z.populationDensity || 0),
+        0
+      );
+
       const response = await fetch('/api/tactical-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          eventId: "EVT-2026-NDRF-01",
-          hazardType: "Flood Inundation & River Surge",
-          regionName: "Central Catchment Basin",
-          overallProbability: 88,
-          severityLabel: "CRITICAL",
-          impactSummary: "Submersion of primary power substation, rapid hydrograph surge to 3.4m depth."
+          eventId: `EVT-2026-NDRF-${Date.now().toString().slice(-4)}`,
+          hazardType: 'Flash Flood Inundation & River Surge',
+          regionName: activeCity,
+          overallProbability: Math.round(currentRiskPercent),
+          severityLabel: currentRiskPercent >= 75 ? 'CRITICAL' : currentRiskPercent >= 50 ? 'SEVERE' : 'MODERATE',
+          impactSummary: `Submersion across ${critZones.length} critical sectors with peak water depth ${maxWaterDepth.toFixed(1)}m. Approximately ${popAtRisk.toLocaleString()} citizens at risk in ${activeCity}. Immediate amphibious rescue and aerial supply staging required.`,
+          lat: baseLat,
+          lng: baseLng
         })
       });
       if (response.ok) {
@@ -266,9 +285,63 @@ export const ResourcePlanner: React.FC<Props> = ({
         setTacticalPlan(data);
       }
     } catch (err) {
-      console.error(err);
+      console.error('Tactical plan fetch error:', err);
     } finally {
       setLoadingPlan(false);
+    }
+  };
+
+  // Generate and download structured 3-page NDRF Tactical Incident Action Plan PDF
+  const handleDownloadTacticalPDF = async () => {
+    setIsExportingPDF(true);
+    try {
+      let currentPlan = tacticalPlan;
+      if (!currentPlan) {
+        try {
+          const activeCity = digitalTwinState?.cityName || "Wayanad Sector";
+          const baseLat = digitalTwinState?.zones?.[0]?.lat || 11.5284;
+          const baseLng = digitalTwinState?.zones?.[0]?.lng || 76.1437;
+          const critZones = (digitalTwinState?.zones || []).filter(
+            (z) => z.riskLevel === 'critical' || z.riskLevel === 'severe'
+          );
+          const maxWaterDepth = Math.max(
+            ...(digitalTwinState?.zones?.map((z) => z.currentWaterDepthMeters || 0) || [2.4])
+          );
+          const popAtRisk = (digitalTwinState?.zones || []).reduce(
+            (acc, z) => acc + (z.populationDensity || 0),
+            0
+          );
+
+          const res = await fetch('/api/tactical-plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventId: `EVT-2026-NDRF-${Date.now().toString().slice(-4)}`,
+              hazardType: 'Flash Flood Inundation & River Surge',
+              regionName: activeCity,
+              overallProbability: Math.round(currentRiskPercent),
+              severityLabel: currentRiskPercent >= 75 ? 'CRITICAL' : currentRiskPercent >= 50 ? 'SEVERE' : 'MODERATE',
+              impactSummary: `Submersion across ${critZones.length} critical sectors with peak water depth ${maxWaterDepth.toFixed(1)}m. Approximately ${popAtRisk.toLocaleString()} citizens at risk in ${activeCity}. Immediate amphibious rescue and aerial supply staging required.`,
+              lat: baseLat,
+              lng: baseLng
+            })
+          });
+          if (res.ok) {
+            currentPlan = await res.json();
+            setTacticalPlan(currentPlan);
+          }
+        } catch (fetchErr) {
+          console.warn('API plan fetch failed, fallback synthesis used:', fetchErr);
+        }
+      }
+
+      if (digitalTwinState) {
+        generateTacticalPDF(digitalTwinState, currentPlan);
+      }
+    } catch (err) {
+      console.error('Failed to generate NDRF Tactical Plan PDF:', err);
+    } finally {
+      setIsExportingPDF(false);
     }
   };
 
@@ -279,7 +352,7 @@ export const ResourcePlanner: React.FC<Props> = ({
       required: resources.boatsRequired,
       allocated: resources.boatsAllocated,
       unit: 'Units',
-      color: 'text-cyan-400'
+      color: 'text-red-400'
     },
     {
       title: 'Emergency Medical Ambulances',
@@ -287,7 +360,7 @@ export const ResourcePlanner: React.FC<Props> = ({
       required: resources.ambulancesRequired,
       allocated: resources.ambulancesAllocated,
       unit: 'Units',
-      color: 'text-red-400'
+      color: 'text-red-500'
     },
     {
       title: 'High-Ground Emergency Shelter Beds',
@@ -295,7 +368,7 @@ export const ResourcePlanner: React.FC<Props> = ({
       required: resources.sheltersCapacityRequired,
       allocated: resources.sheltersCapacityAllocated,
       unit: 'Beds',
-      color: 'text-emerald-400'
+      color: 'text-zinc-300'
     },
     {
       title: 'NDRF Rescue Personnel Teams',
@@ -303,7 +376,7 @@ export const ResourcePlanner: React.FC<Props> = ({
       required: resources.rescueTeamsRequired,
       allocated: resources.rescueTeamsAllocated,
       unit: 'Squads',
-      color: 'text-purple-400'
+      color: 'text-zinc-200'
     },
     {
       title: 'High-Capacity Mobile Water Pumps',
@@ -311,7 +384,7 @@ export const ResourcePlanner: React.FC<Props> = ({
       required: resources.waterPumpsRequired,
       allocated: resources.waterPumpsAllocated,
       unit: 'Pumps',
-      color: 'text-blue-400'
+      color: 'text-zinc-300'
     },
     {
       title: 'Flood Barrier Sandbag Units',
@@ -319,66 +392,78 @@ export const ResourcePlanner: React.FC<Props> = ({
       required: resources.sandbagsRequired,
       allocated: resources.sandbagsAllocated,
       unit: 'Bags',
-      color: 'text-amber-400'
+      color: 'text-zinc-300'
     }
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4 space-y-4 font-sans">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 font-sans">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-amber-950 border border-slate-800 p-4 sm:p-5 rounded-xl shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center space-x-2 bg-amber-950 text-amber-400 border border-amber-800 text-xs px-2.5 py-1 rounded-full font-mono mb-1.5">
-            <Truck className="w-3.5 h-3.5" />
-            <span>PREDICTIVE EMERGENCY RESOURCE OPTIMIZATION ENGINE</span>
+      <div className="bg-zinc-950 border border-zinc-800 p-6 rounded-2xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-colors">
+        <div className="space-y-1">
+          <div className="inline-flex items-center space-x-2 bg-zinc-900 text-blue-400 border border-zinc-800 text-xs px-3 py-1 rounded-full font-mono font-semibold">
+            <Truck className="w-3.5 h-3.5 text-blue-400" />
+            <span className="tracking-wide">SYS.RESOURCES // RESCUE LOGISTICS</span>
           </div>
-          <h2 className="text-xl font-bold text-white">Automated Rescue Resource Logistics</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Predicts required boats, ambulances, shelters, rescue teams, water pumps, and sandbags dynamically based on CNN inundation maps.
+          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
+            Automated Rescue Resource Logistics & Supply Gaps
+          </h1>
+          <p className="text-sm sm:text-base text-zinc-400 font-normal leading-relaxed max-w-3xl">
+            Predicts required boats, ambulances, shelters, rescue teams, water pumps, and sandbags dynamically based on hydrodynamic inundation forecasts.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
           <button
             onClick={handleGenerateTacticalPlan}
             disabled={loadingPlan}
-            className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow flex items-center space-x-2 cursor-pointer transition disabled:opacity-50"
+            className="h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-md flex items-center space-x-2 cursor-pointer transition disabled:opacity-50"
           >
-            {loadingPlan ? <RefreshCw className="w-4 h-4 animate-spin text-amber-100" /> : <Sparkles className="w-4 h-4 text-amber-100" />}
+            {loadingPlan ? <RefreshCw className="w-4 h-4 animate-spin text-white" /> : <Sparkles className="w-4 h-4 text-white" />}
             <span>Generate NDRF Tactical Plan</span>
           </button>
 
           <button
-            onClick={onRecalculateResources}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs px-3.5 py-2 rounded-lg shadow flex items-center space-x-2 cursor-pointer transition"
+            onClick={handleDownloadTacticalPDF}
+            disabled={isExportingPDF}
+            className="h-10 px-4 bg-zinc-900 hover:bg-zinc-800 text-blue-400 hover:text-blue-300 border border-zinc-700 font-semibold text-xs rounded-xl shadow-sm flex items-center space-x-2 cursor-pointer transition group"
+            title="Download structured NDRF Tactical Plan & Current Operations Report as a formatted PDF"
           >
-            <ArrowUpRight className="w-4 h-4" />
-            <span>Recalculate Supply Gaps</span>
+            {isExportingPDF ? <RefreshCw className="w-4 h-4 animate-spin text-blue-400" /> : <FileText className="w-4 h-4 text-blue-400 group-hover:scale-110 transition-transform" />}
+            <span>Export Tactical Plan (PDF)</span>
+          </button>
+
+          <button
+            onClick={onRecalculateResources}
+            className="h-10 px-4 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 font-semibold text-xs rounded-xl shadow-sm flex items-center space-x-2 cursor-pointer transition"
+          >
+            <ArrowUpRight className="w-4 h-4 text-zinc-400" />
+            <span>Recalculate Gaps</span>
           </button>
         </div>
       </div>
 
       {/* 4 Core Sub-Features Summary Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono">
-        <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span className="text-amber-400 font-bold block text-[10px] uppercase">1. Live Fleet Tracker</span>
-          <span className="text-white font-extrabold text-xs block">Moving Boats & Ambulances Pins</span>
-          <span className="text-[10px] text-slate-400">GPS telemetry on live dispatch map</span>
+        <div className="bg-black p-3.5 rounded-xl border border-zinc-800 space-y-1">
+          <span className="text-red-400 font-bold block text-[10px] uppercase">1. Live Fleet Tracker</span>
+          <span className="text-zinc-100 font-bold text-xs block">Moving Boats & Ambulances Pins</span>
+          <span className="text-[10px] text-zinc-400">GPS telemetry on live dispatch map</span>
         </div>
-        <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span className="text-amber-400 font-bold block text-[10px] uppercase">2. Dispatch Status Board</span>
-          <span className="text-cyan-300 font-extrabold text-xs block">Kanban: Available / En Route / At Site</span>
-          <span className="text-[10px] text-slate-400">Real-time asset state workflow</span>
+        <div className="bg-black p-3.5 rounded-xl border border-zinc-800 space-y-1">
+          <span className="text-red-400 font-bold block text-[10px] uppercase">2. Dispatch Status Board</span>
+          <span className="text-zinc-100 font-bold text-xs block">Kanban: Available / En Route / At Site</span>
+          <span className="text-[10px] text-zinc-400">Real-time asset state workflow</span>
         </div>
-        <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span className="text-amber-400 font-bold block text-[10px] uppercase">3. Request Relief Button</span>
-          <span className="text-emerald-400 font-extrabold text-xs block">Single-Field Field Quick-Request</span>
-          <span className="text-[10px] text-slate-400">Instant responder unit requisition</span>
+        <div className="bg-black p-3.5 rounded-xl border border-zinc-800 space-y-1">
+          <span className="text-red-400 font-bold block text-[10px] uppercase">3. Request Relief Button</span>
+          <span className="text-zinc-100 font-bold text-xs block">Single-Field Quick-Request</span>
+          <span className="text-[10px] text-zinc-400">Instant responder unit requisition</span>
         </div>
-        <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span className="text-amber-400 font-bold block text-[10px] uppercase">4. Supply Stock Meter</span>
-          <span className="text-rose-300 font-extrabold text-xs block">Food / Medkits / Water Fill-Bars</span>
-          <span className="text-[10px] text-slate-400">Inventory levels per relief center</span>
+        <div className="bg-black p-3.5 rounded-xl border border-zinc-800 space-y-1">
+          <span className="text-red-400 font-bold block text-[10px] uppercase">4. Supply Stock Meter</span>
+          <span className="text-zinc-100 font-bold text-xs block">Food / Medkits / Water Fill-Bars</span>
+          <span className="text-[10px] text-zinc-400">Inventory levels per relief center</span>
         </div>
       </div>
 
@@ -386,10 +471,10 @@ export const ResourcePlanner: React.FC<Props> = ({
       <div
         className={`p-4 sm:p-5 rounded-xl border transition-all duration-300 font-mono shadow-md space-y-3 ${
           justDispatchedAnimation
-            ? 'bg-gradient-to-r from-emerald-950/90 via-slate-900 to-emerald-950/90 border-emerald-500 ring-2 ring-emerald-500/50'
+            ? 'bg-zinc-950 border-red-500 ring-1 ring-red-500/50'
             : autoDispatchEnabled
-            ? 'bg-slate-900 border-cyan-800/80'
-            : 'bg-slate-900/80 border-slate-800'
+            ? 'bg-black border-zinc-800'
+            : 'bg-black/90 border-zinc-900'
         }`}
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -399,28 +484,28 @@ export const ResourcePlanner: React.FC<Props> = ({
             <div
               className={`p-2.5 rounded-xl border shrink-0 ${
                 autoDispatchEnabled
-                  ? 'bg-cyan-950 border-cyan-700 text-cyan-400'
-                  : 'bg-slate-950 border-slate-800 text-slate-500'
+                  ? 'bg-zinc-900 border-zinc-700 text-red-500'
+                  : 'bg-zinc-950 border-zinc-800 text-zinc-600'
               }`}
             >
-              <Zap className={`w-5 h-5 ${autoDispatchEnabled ? 'animate-pulse' : ''}`} />
+              <Zap className={`w-5 h-5 ${autoDispatchEnabled ? 'animate-pulse text-red-500' : ''}`} />
             </div>
 
             <div>
               <div className="flex items-center space-x-2">
-                <h3 className="text-sm sm:text-base font-bold text-white">Automated Resource Auto-Dispatch System</h3>
+                <h3 className="text-sm sm:text-base font-bold text-zinc-100">Automated Resource Auto-Dispatch System</h3>
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase border ${
                     autoDispatchEnabled
-                      ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-                      : 'bg-slate-950 text-slate-400 border-slate-800'
+                      ? 'bg-red-950/80 text-red-400 border-red-500/40'
+                      : 'bg-zinc-950 text-zinc-500 border-zinc-800'
                   }`}
                 >
                   {autoDispatchEnabled ? '⚡ MONITORING ACTIVE' : 'OFFLINE'}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-400 font-sans mt-0.5">
+              <p className="text-xs text-zinc-400 font-mono mt-0.5">
                 Automatically dispatches rescue boats and high-capacity water pumps to sectors whenever flood risk model exceeds threshold ({triggerThresholdPercent}%).
               </p>
             </div>
@@ -434,14 +519,14 @@ export const ResourcePlanner: React.FC<Props> = ({
               onClick={() => setAutoDispatchEnabled(!autoDispatchEnabled)}
               className={`px-3.5 py-2 rounded-lg border text-xs font-bold flex items-center space-x-2 transition cursor-pointer shadow ${
                 autoDispatchEnabled
-                  ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-black'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                  ? 'bg-red-600 text-white border-red-500 font-bold'
+                  : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700'
               }`}
             >
               {autoDispatchEnabled ? (
-                <ToggleRight className="w-4 h-4 text-slate-950" />
+                <ToggleRight className="w-4 h-4 text-white" />
               ) : (
-                <ToggleLeft className="w-4 h-4 text-slate-400" />
+                <ToggleLeft className="w-4 h-4 text-zinc-400" />
               )}
               <span>Auto-Dispatch: {autoDispatchEnabled ? 'ENABLED' : 'DISABLED'}</span>
             </button>
@@ -449,9 +534,9 @@ export const ResourcePlanner: React.FC<Props> = ({
             {/* Simulate Threshold Breach Button */}
             <button
               onClick={handleSimulateThresholdBreachAndDispatch}
-              className="bg-slate-950 hover:bg-slate-800 text-amber-300 border border-amber-800/80 font-bold text-xs px-3.5 py-2 rounded-lg transition flex items-center space-x-2 cursor-pointer shadow"
+              className="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 font-bold text-xs px-3.5 py-2 rounded-lg transition flex items-center space-x-2 cursor-pointer shadow"
             >
-              <ShieldAlert className="w-4 h-4 text-amber-400" />
+              <ShieldAlert className="w-4 h-4 text-red-400" />
               <span>Force Dispatch Rebalance</span>
             </button>
           </div>
@@ -459,16 +544,16 @@ export const ResourcePlanner: React.FC<Props> = ({
         </div>
 
         {/* Threshold Slider & Status Indicator Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2.5 border-t border-slate-800/80 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2.5 border-t border-zinc-800 text-xs">
           
           {/* Current Risk vs Trigger Threshold */}
-          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 space-y-1">
+          <div className="bg-zinc-950 p-2.5 rounded-lg border border-zinc-800 space-y-1">
             <div className="flex justify-between items-center text-[10px]">
-              <span className="text-slate-400 font-bold uppercase">MODEL RISK VS TRIGGER</span>
-              <span className="text-cyan-400 font-bold">{currentRiskPercent}% Current Risk</span>
+              <span className="text-zinc-400 font-bold uppercase">MODEL RISK VS TRIGGER</span>
+              <span className="text-red-400 font-bold">{currentRiskPercent}% Current Risk</span>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="text-[10px] text-slate-400">Breach Threshold:</span>
+              <span className="text-[10px] text-zinc-400">Breach Threshold:</span>
               <div className="flex space-x-1">
                 {[75, 80, 85, 90].map((val) => (
                   <button
@@ -476,8 +561,8 @@ export const ResourcePlanner: React.FC<Props> = ({
                     onClick={() => setTriggerThresholdPercent(val)}
                     className={`px-2 py-0.5 rounded text-[10px] font-bold transition cursor-pointer ${
                       triggerThresholdPercent === val
-                        ? 'bg-cyan-500 text-slate-950'
-                        : 'bg-slate-900 text-slate-400 hover:text-white'
+                        ? 'bg-red-600 text-white'
+                        : 'bg-zinc-900 text-zinc-400 hover:text-white'
                     }`}
                   >
                     {val}%
@@ -488,17 +573,17 @@ export const ResourcePlanner: React.FC<Props> = ({
           </div>
 
           {/* Trigger Condition Status */}
-          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 space-y-1">
-            <span className="text-slate-400 text-[10px] uppercase font-bold block">THRESHOLD BREACH STATUS</span>
+          <div className="bg-zinc-950 p-2.5 rounded-lg border border-zinc-800 space-y-1">
+            <span className="text-zinc-400 text-[10px] uppercase font-bold block">THRESHOLD BREACH STATUS</span>
             <div className="flex items-center space-x-2">
               {isThresholdBreached ? (
-                <span className="text-amber-400 font-bold flex items-center space-x-1">
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-red-400 font-bold flex items-center space-x-1">
+                  <ShieldAlert className="w-3.5 h-3.5 text-red-500" />
                   <span>BREACH DETECTED ({currentRiskPercent}% ≥ {triggerThresholdPercent}%)</span>
                 </span>
               ) : (
-                <span className="text-emerald-400 font-bold flex items-center space-x-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                <span className="text-zinc-300 font-bold flex items-center space-x-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Sub-threshold ({currentRiskPercent}% &lt; {triggerThresholdPercent}%)</span>
                 </span>
               )}
@@ -506,10 +591,10 @@ export const ResourcePlanner: React.FC<Props> = ({
           </div>
 
           {/* Last Dispatched Timestamp */}
-          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 space-y-1">
-            <span className="text-slate-400 text-[10px] uppercase font-bold block">LAST AUTO-DISPATCH ACTION</span>
-            <div className="flex items-center space-x-1.5 text-slate-200 font-bold">
-              <Clock className="w-3.5 h-3.5 text-cyan-400" />
+          <div className="bg-zinc-950 p-2.5 rounded-lg border border-zinc-800 space-y-1">
+            <span className="text-zinc-400 text-[10px] uppercase font-bold block">LAST AUTO-DISPATCH ACTION</span>
+            <div className="flex items-center space-x-1.5 text-zinc-200 font-bold">
+              <Clock className="w-3.5 h-3.5 text-red-400" />
               <span>{lastAutoDispatchTime ? `Dispatched at ${lastAutoDispatchTime}` : 'Monitoring active (No recent breach)'}</span>
             </div>
           </div>
@@ -517,14 +602,14 @@ export const ResourcePlanner: React.FC<Props> = ({
         </div>
 
         {/* Auto-Scale Deployment Intensity Control Block */}
-        <div className="bg-slate-950 p-3 sm:p-3.5 rounded-lg border border-slate-800/90 space-y-2.5 pt-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+        <div className="bg-zinc-950 p-3 sm:p-3.5 rounded-lg border border-zinc-800 space-y-2.5 pt-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800 pb-2">
             <div className="flex items-center space-x-2">
-              <Sliders className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="text-xs font-bold text-white tracking-wide uppercase">
+              <Sliders className="w-3.5 h-3.5 text-red-400" />
+              <span className="text-xs font-bold text-zinc-100 tracking-wide uppercase">
                 AUTO-SCALE DEPLOYMENT INTENSITY
               </span>
-              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border uppercase ${currentIntensityTier.badgeColor}`}>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${currentIntensityTier.badgeColor}`}>
                 {currentIntensityTier.label} ({autoScaleIntensity}%)
               </span>
             </div>
@@ -542,8 +627,8 @@ export const ResourcePlanner: React.FC<Props> = ({
                   onClick={() => handleIntensityChange(preset.val)}
                   className={`px-2 py-0.5 rounded text-[10px] font-bold transition cursor-pointer border ${
                     autoScaleIntensity === preset.val
-                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-black'
-                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-white'
+                      ? 'bg-red-600 text-white border-red-500 font-bold'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:border-zinc-700 hover:text-white'
                   }`}
                 >
                   {preset.label}
@@ -554,7 +639,7 @@ export const ResourcePlanner: React.FC<Props> = ({
 
           {/* Slider input & Visual Track */}
           <div className="space-y-1.5">
-            <div className="flex justify-between items-center text-[10px] text-slate-400">
+            <div className="flex justify-between items-center text-[10px] text-zinc-400">
               <span>50% Conservative</span>
               <span className={`font-mono font-bold ${currentIntensityTier.textColor}`}>
                 Multiplier: {intensityFactor.toFixed(2)}x Baseline Quota
@@ -570,60 +655,60 @@ export const ResourcePlanner: React.FC<Props> = ({
                 step="5"
                 value={autoScaleIntensity}
                 onChange={(e) => handleIntensityChange(Number(e.target.value))}
-                className="w-full h-2 bg-slate-900 rounded-lg appearance-none cursor-pointer accent-cyan-400 border border-slate-800"
+                className="w-full h-2 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-red-500 border border-zinc-800"
               />
             </div>
 
-            <p className="text-[11px] text-slate-300 font-sans italic flex items-center space-x-1.5">
+            <p className="text-[11px] text-zinc-400 font-mono italic flex items-center space-x-1.5">
               <currentIntensityTier.icon className={`w-3.5 h-3.5 shrink-0 ${currentIntensityTier.textColor}`} />
               <span>{currentIntensityTier.description}</span>
             </p>
           </div>
 
           {/* Real-time Target Quota Preview Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-2 border-t border-slate-900 text-[10px]">
-            <div className="bg-slate-900/80 p-2 rounded border border-slate-800">
-              <span className="text-slate-400 block">Rescue Boats</span>
-              <span className="text-cyan-400 font-bold text-xs">{targetBoats} Units</span>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-2 border-t border-zinc-900 text-[10px]">
+            <div className="bg-zinc-900/80 p-2 rounded border border-zinc-800">
+              <span className="text-zinc-400 block">Rescue Boats</span>
+              <span className="text-red-400 font-bold text-xs">{targetBoats} Units</span>
             </div>
-            <div className="bg-slate-900/80 p-2 rounded border border-slate-800">
-              <span className="text-slate-400 block">Water Pumps</span>
-              <span className="text-blue-400 font-bold text-xs">{targetPumps} Pumps</span>
+            <div className="bg-zinc-900/80 p-2 rounded border border-zinc-800">
+              <span className="text-zinc-400 block">Water Pumps</span>
+              <span className="text-zinc-200 font-bold text-xs">{targetPumps} Pumps</span>
             </div>
-            <div className="bg-slate-900/80 p-2 rounded border border-slate-800">
-              <span className="text-slate-400 block">Ambulances</span>
+            <div className="bg-zinc-900/80 p-2 rounded border border-zinc-800">
+              <span className="text-zinc-400 block">Ambulances</span>
               <span className="text-red-400 font-bold text-xs">{targetAmbulances} Units</span>
             </div>
-            <div className="bg-slate-900/80 p-2 rounded border border-slate-800">
-              <span className="text-slate-400 block">NDRF Teams</span>
-              <span className="text-purple-400 font-bold text-xs">{targetRescueTeams} Squads</span>
+            <div className="bg-zinc-900/80 p-2 rounded border border-zinc-800">
+              <span className="text-zinc-400 block">NDRF Teams</span>
+              <span className="text-zinc-200 font-bold text-xs">{targetRescueTeams} Squads</span>
             </div>
-            <div className="bg-slate-900/80 p-2 rounded border border-slate-800">
-              <span className="text-slate-400 block">Shelter Beds</span>
-              <span className="text-emerald-400 font-bold text-xs">{targetShelters} Beds</span>
+            <div className="bg-zinc-900/80 p-2 rounded border border-zinc-800">
+              <span className="text-zinc-400 block">Shelter Beds</span>
+              <span className="text-zinc-200 font-bold text-xs">{targetShelters} Beds</span>
             </div>
-            <div className="bg-slate-900/80 p-2 rounded border border-slate-800">
-              <span className="text-slate-400 block">Sandbags</span>
-              <span className="text-amber-400 font-bold text-xs">{targetSandbags} Bags</span>
+            <div className="bg-zinc-900/80 p-2 rounded border border-zinc-800">
+              <span className="text-zinc-400 block">Sandbags</span>
+              <span className="text-zinc-200 font-bold text-xs">{targetSandbags} Bags</span>
             </div>
           </div>
         </div>
 
         {/* Auto Dispatch Activity Log Stream (if entries exist) */}
         {dispatchLogs.length > 0 && (
-          <div className="space-y-1.5 pt-2 border-t border-slate-800/60">
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">RECENT AUTO-DISPATCH AUDIT LOGS</span>
+          <div className="space-y-1.5 pt-2 border-t border-zinc-800">
+            <span className="text-[10px] text-zinc-400 font-bold uppercase block">RECENT AUTO-DISPATCH AUDIT LOGS</span>
             <div className="max-h-28 overflow-y-auto space-y-1 pr-1">
               {dispatchLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="p-2 rounded bg-slate-950 border border-slate-800/80 flex items-center justify-between text-[11px] text-slate-300 font-mono"
+                  className="p-2 rounded bg-zinc-950 border border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-300 font-mono"
                 >
                   <div className="flex items-center space-x-2">
-                    <span className="text-emerald-400 font-bold">⚡ [DISPATCH]</span>
+                    <span className="text-red-400 font-bold">⚡ [DISPATCH]</span>
                     <span>{log.triggerReason}</span>
                   </div>
-                  <span className="text-slate-500 text-[10px] shrink-0 ml-2">{log.timestamp}</span>
+                  <span className="text-zinc-500 text-[10px] shrink-0 ml-2">{log.timestamp}</span>
                 </div>
               ))}
             </div>
@@ -633,20 +718,20 @@ export const ResourcePlanner: React.FC<Props> = ({
       </div>
 
       {/* Individual Emergency Assets Status & Maintenance Telemetry Panel */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-lg space-y-4 font-mono">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div className="bg-black border border-zinc-800 rounded-xl p-4 sm:p-5 shadow-xl space-y-4 font-mono">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
           <div className="flex items-start space-x-3">
-            <div className="p-2.5 bg-blue-950 border border-blue-800 text-cyan-400 rounded-xl shrink-0">
+            <div className="p-2.5 bg-zinc-900 border border-zinc-700 text-red-400 rounded-xl shrink-0">
               <Sliders className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h3 className="text-sm sm:text-base font-bold text-white">Individual Asset Health & Operational Readiness</h3>
-                <span className="bg-blue-950 text-cyan-300 border border-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+                <h3 className="text-sm sm:text-base font-bold text-zinc-100">Individual Asset Health & Operational Readiness</h3>
+                <span className="bg-zinc-900 text-zinc-300 border border-zinc-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
                   ACTIVE FIELD TELEMETRY
                 </span>
               </div>
-              <p className="text-xs text-slate-400 font-sans mt-0.5">
+              <p className="text-xs text-zinc-400 font-mono mt-0.5">
                 Simulates operational risk, engine strain, and debris intake failures for deployed rescue craft and mobile water pumps during active inundation.
               </p>
             </div>
@@ -655,11 +740,11 @@ export const ResourcePlanner: React.FC<Props> = ({
           {/* Action Buttons & Filter Tabs */}
           <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
             {/* Filter Buttons */}
-            <div className="flex items-center space-x-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+            <div className="flex items-center space-x-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800 text-xs">
               <button
                 onClick={() => setAssetFilter('all')}
                 className={`px-2.5 py-1 rounded font-bold transition cursor-pointer ${
-                  assetFilter === 'all' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  assetFilter === 'all' ? 'bg-red-600 text-white' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 All ({assets.length})
@@ -667,7 +752,7 @@ export const ResourcePlanner: React.FC<Props> = ({
               <button
                 onClick={() => setAssetFilter('boat')}
                 className={`px-2.5 py-1 rounded font-bold transition cursor-pointer ${
-                  assetFilter === 'boat' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  assetFilter === 'boat' ? 'bg-red-600 text-white' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 Boats ({assets.filter((a) => a.type === 'boat').length})
@@ -675,7 +760,7 @@ export const ResourcePlanner: React.FC<Props> = ({
               <button
                 onClick={() => setAssetFilter('pump')}
                 className={`px-2.5 py-1 rounded font-bold transition cursor-pointer ${
-                  assetFilter === 'pump' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  assetFilter === 'pump' ? 'bg-red-600 text-white' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 Pumps ({assets.filter((a) => a.type === 'pump').length})
@@ -685,10 +770,10 @@ export const ResourcePlanner: React.FC<Props> = ({
             {/* Flood Strain Simulation Trigger */}
             <button
               onClick={handleSimulateFloodStrain}
-              className="bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-800 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 cursor-pointer shadow"
+              className="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 cursor-pointer shadow"
               title="Simulate random engine strain or debris clog event"
             >
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+              <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
               <span>Simulate Mechanical Strain</span>
             </button>
           </div>
@@ -708,10 +793,10 @@ export const ResourcePlanner: React.FC<Props> = ({
                   key={asset.id}
                   className={`p-3 rounded-lg border transition-all duration-300 space-y-2.5 relative ${
                     isOp
-                      ? 'bg-slate-950 border-slate-800'
+                      ? 'bg-zinc-950 border-zinc-800'
                       : isMaint
-                      ? 'bg-amber-950/30 border-amber-800/80 ring-1 ring-amber-500/20'
-                      : 'bg-red-950/40 border-red-800/90 ring-1 ring-red-500/30 animate-pulse'
+                      ? 'bg-zinc-950 border-amber-800/80 ring-1 ring-amber-500/20'
+                      : 'bg-zinc-950 border-red-500/80 ring-1 ring-red-500/30 animate-pulse'
                   }`}
                 >
                   {/* Card Header: Icon, Title & Status */}
@@ -720,15 +805,15 @@ export const ResourcePlanner: React.FC<Props> = ({
                       <div
                         className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 ${
                           isBoat
-                            ? 'bg-cyan-950 text-cyan-400 border-cyan-800'
-                            : 'bg-blue-950 text-blue-400 border-blue-800'
+                            ? 'bg-zinc-900 text-red-400 border-zinc-800'
+                            : 'bg-zinc-900 text-zinc-300 border-zinc-800'
                         }`}
                       >
                         {isBoat ? <Anchor className="w-3.5 h-3.5" /> : <Droplets className="w-3.5 h-3.5" />}
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-white leading-tight">{asset.name}</h4>
-                        <span className="text-[10px] text-slate-400">{asset.sector}</span>
+                        <h4 className="text-xs font-bold text-zinc-100 leading-tight">{asset.name}</h4>
+                        <span className="text-[10px] text-zinc-400">{asset.sector}</span>
                       </div>
                     </div>
 
@@ -736,10 +821,10 @@ export const ResourcePlanner: React.FC<Props> = ({
                       onClick={() => handleToggleAssetStatus(asset.id)}
                       className={`text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase shrink-0 cursor-pointer transition ${
                         isOp
-                          ? 'bg-emerald-950 text-emerald-300 border-emerald-800 hover:bg-emerald-900'
+                          ? 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-800'
                           : isMaint
                           ? 'bg-amber-950 text-amber-300 border-amber-800 hover:bg-amber-900'
-                          : 'bg-red-950 text-red-300 border-red-800 hover:bg-red-900'
+                          : 'bg-red-950 text-red-400 border-red-800 hover:bg-red-900'
                       }`}
                       title="Click to cycle status (Operational -> Maintenance -> Failed)"
                     >
@@ -750,11 +835,11 @@ export const ResourcePlanner: React.FC<Props> = ({
                   {/* Health Bar */}
                   <div className="space-y-1">
                     <div className="flex justify-between text-[10px]">
-                      <span className="text-slate-400">Asset Health Score</span>
+                      <span className="text-zinc-400">Asset Health Score</span>
                       <span
                         className={`font-bold ${
                           asset.healthScore > 80
-                            ? 'text-emerald-400'
+                            ? 'text-zinc-200'
                             : asset.healthScore > 40
                             ? 'text-amber-400'
                             : 'text-red-400'
@@ -763,11 +848,11 @@ export const ResourcePlanner: React.FC<Props> = ({
                         {asset.healthScore}%
                       </span>
                     </div>
-                    <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                    <div className="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden border border-zinc-800">
                       <div
                         className={`h-full transition-all duration-300 ${
                           asset.healthScore > 80
-                            ? 'bg-emerald-500'
+                            ? 'bg-zinc-400'
                             : asset.healthScore > 40
                             ? 'bg-amber-500'
                             : 'bg-red-500'
@@ -778,17 +863,17 @@ export const ResourcePlanner: React.FC<Props> = ({
                   </div>
 
                   {/* Telemetry snippet */}
-                  <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800/80 text-[10px] text-slate-300 space-y-0.5">
-                    <div className="text-slate-400 font-bold uppercase text-[9px]">LIVE TELEMETRY</div>
+                  <div className="bg-black p-2 rounded-lg border border-zinc-800 text-[10px] text-zinc-300 space-y-0.5">
+                    <div className="text-zinc-500 font-bold uppercase text-[9px]">LIVE TELEMETRY</div>
                     <div className="truncate font-mono">{asset.telemetry}</div>
                   </div>
 
                   {/* Toggle Status Action Link */}
-                  <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-800/50">
+                  <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-800">
                     <span>Checked {asset.lastCheck}</span>
                     <button
                       onClick={() => handleToggleAssetStatus(asset.id)}
-                      className="text-cyan-400 hover:underline font-bold cursor-pointer"
+                      className="text-red-400 hover:underline font-bold cursor-pointer"
                     >
                       Cycle Status ↻
                     </button>
@@ -799,9 +884,9 @@ export const ResourcePlanner: React.FC<Props> = ({
         </div>
 
         {/* Asset Operational Summary Footer */}
-        <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs flex flex-col sm:flex-row items-center justify-between gap-2 text-slate-300">
+        <div className="bg-zinc-950 p-3 rounded-lg border border-zinc-800 text-xs flex flex-col sm:flex-row items-center justify-between gap-2 text-zinc-300">
           <div className="flex items-center space-x-3">
-            <span className="text-emerald-400 font-bold">
+            <span className="text-zinc-200 font-bold">
               ✓ Operational: {assets.filter((a) => a.status === 'operational').length} / {assets.length}
             </span>
             <span className="text-amber-400 font-bold">
@@ -812,7 +897,7 @@ export const ResourcePlanner: React.FC<Props> = ({
             </span>
           </div>
 
-          <div className="text-[11px] text-slate-400">
+          <div className="text-[11px] text-zinc-400">
             Click any asset badge to test status failover & maintenance simulation.
           </div>
         </div>
@@ -820,51 +905,63 @@ export const ResourcePlanner: React.FC<Props> = ({
 
       {/* AI Tactical Plan Output (If generated) */}
       {tacticalPlan && (
-        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/80 border border-amber-800/70 rounded-xl p-4 sm:p-5 shadow-lg space-y-4 animate-fadeIn">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="bg-black border border-zinc-800 rounded-xl p-4 sm:p-5 shadow-xl space-y-4 animate-fadeIn">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
             <div className="flex items-center space-x-3">
-              <div className="p-2 bg-amber-950 rounded-xl border border-amber-800 shrink-0">
-                <Navigation className="w-5 h-5 text-amber-400" />
+              <div className="p-2 bg-zinc-900 rounded-xl border border-zinc-700 shrink-0">
+                <Navigation className="w-5 h-5 text-red-400" />
               </div>
               <div>
                 <div className="flex items-center space-x-2">
-                  <h3 className="text-base font-extrabold text-white">NDRF Tactical Disaster Deployment Plan</h3>
-                  <span className="bg-amber-950 text-amber-300 border border-amber-700 text-[10px] font-mono px-2 py-0.5 rounded-full flex items-center space-x-1">
-                    <Sparkles className="w-3 h-3 text-amber-400" />
+                  <h3 className="text-base font-bold text-zinc-100">NDRF Tactical Disaster Deployment Plan</h3>
+                  <span className="bg-zinc-900 text-zinc-300 border border-zinc-700 text-[10px] font-mono px-2 py-0.5 rounded-full flex items-center space-x-1">
+                    <Sparkles className="w-3 h-3 text-red-400" />
                     <span>Gemini Tactical Planner</span>
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-zinc-400 font-mono mt-0.5">
                   Tactical unit dispatch, aerial cargo drop corridors, and Google Maps evacuation routing.
                 </p>
               </div>
             </div>
 
-            <span className="bg-red-950 text-red-300 border border-red-800 text-[10px] font-mono font-bold px-2.5 py-1 rounded-full uppercase tracking-wider self-start md:self-auto">
-              {tacticalPlan.sensitivity_level}
-            </span>
+            <div className="flex items-center space-x-2 flex-wrap gap-2 self-start md:self-auto">
+              <button
+                onClick={handleDownloadTacticalPDF}
+                disabled={isExportingPDF}
+                className="bg-red-600 hover:bg-red-500 text-white text-xs font-mono font-bold px-3 py-1.5 rounded-lg flex items-center space-x-1.5 cursor-pointer shadow-sm transition"
+                title="Download this NDRF Tactical Plan and Current Working Process as a structured multi-page PDF"
+              >
+                {isExportingPDF ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                <span>Download Tactical Plan (PDF)</span>
+              </button>
+
+              <span className="bg-red-950/80 text-red-400 border border-red-500/50 text-[10px] font-mono font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
+                {tacticalPlan.sensitivity_level}
+              </span>
+            </div>
           </div>
 
           {/* Threat Assessment */}
-          <div className="bg-slate-950 p-3 sm:p-3.5 rounded-lg border border-slate-800 space-y-1.5">
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-400 font-mono flex items-center space-x-2">
+          <div className="bg-zinc-950 p-3 sm:p-3.5 rounded-lg border border-zinc-800 space-y-1.5">
+            <div className="text-xs font-bold uppercase tracking-wider text-red-400 font-mono flex items-center space-x-2">
               <Radio className="w-3.5 h-3.5" />
               <span>Tactical Threat Assessment & Estimated Rescue Horizon ({tacticalPlan.estimated_rescue_time_hrs} Hours)</span>
             </div>
-            <p className="text-xs text-slate-200 leading-relaxed">
+            <p className="text-xs text-zinc-300 leading-relaxed font-mono">
               {tacticalPlan.threat_assessment}
             </p>
           </div>
 
           {/* Strategic Directives */}
-          <div className="bg-slate-950 p-3 sm:p-3.5 rounded-lg border border-slate-800 space-y-2.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-cyan-400 font-mono block">
+          <div className="bg-zinc-950 p-3 sm:p-3.5 rounded-lg border border-zinc-800 space-y-2.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-200 font-mono block">
               High-Priority Strategic Recommendations
             </span>
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
               {tacticalPlan.ai_strategic_recommendation.map((rec, i) => (
-                <li key={i} className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800/80 text-slate-300 flex items-start space-x-2">
-                  <span className="font-bold text-amber-400 font-mono">{i + 1}.</span>
+                <li key={i} className="bg-zinc-900/80 p-2.5 rounded-lg border border-zinc-800 text-zinc-300 flex items-start space-x-2 font-mono">
+                  <span className="font-bold text-red-400">{i + 1}.</span>
                   <span>{rec}</span>
                 </li>
               ))}
@@ -874,24 +971,24 @@ export const ResourcePlanner: React.FC<Props> = ({
           {/* Grid: NDRF Deployments & Aerial Drop Zones */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* NDRF Squad Deployments */}
-            <div className="bg-slate-950 p-3 sm:p-3.5 rounded-lg border border-slate-800 space-y-2.5">
-              <div className="text-xs font-bold uppercase tracking-wider text-purple-400 font-mono flex items-center space-x-1.5">
+            <div className="bg-zinc-950 p-3 sm:p-3.5 rounded-lg border border-zinc-800 space-y-2.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-red-400 font-mono flex items-center space-x-1.5">
                 <Shield className="w-3.5 h-3.5" />
                 <span>NDRF Tactical Rescue Deployments</span>
               </div>
               <div className="space-y-2">
                 {tacticalPlan.ndrf_deployments.map((unit, idx) => (
-                  <div key={idx} className="bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs space-y-1">
-                    <div className="flex justify-between items-center font-bold text-slate-200">
+                  <div key={idx} className="bg-zinc-900 p-2.5 rounded-lg border border-zinc-800 text-xs space-y-1 font-mono">
+                    <div className="flex justify-between items-center font-bold text-zinc-200">
                       <span>{unit.unit_id} ({unit.personnel_count} Officers)</span>
-                      <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950 px-1.5 py-0.5 rounded border border-emerald-800">
+                      <span className="text-[10px] text-zinc-300 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-700">
                         ETA: T+{unit.eta_mins}m
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-[11px] text-zinc-400">
                       <strong>Vehicle:</strong> {unit.vehicle_type}
                     </div>
-                    <div className="text-[11px] text-amber-300 font-mono">
+                    <div className="text-[11px] text-red-400">
                       Target: {unit.target_sector} (Base: {unit.base_location.lat.toFixed(4)}, {unit.base_location.lng.toFixed(4)})
                     </div>
                   </div>
@@ -900,22 +997,22 @@ export const ResourcePlanner: React.FC<Props> = ({
             </div>
 
             {/* Aerial Supply Drop Zones */}
-            <div className="bg-slate-950 p-3 sm:p-3.5 rounded-lg border border-slate-800 space-y-2.5">
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 font-mono flex items-center space-x-1.5">
-                <Plane className="w-3.5 h-3.5" />
+            <div className="bg-zinc-950 p-3 sm:p-3.5 rounded-lg border border-zinc-800 space-y-2.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-zinc-200 font-mono flex items-center space-x-1.5">
+                <Plane className="w-3.5 h-3.5 text-red-400" />
                 <span>Aerial Emergency Supply Drop Corridors</span>
               </div>
               <div className="space-y-2">
                 {tacticalPlan.aerial_drop_zones.map((drop, idx) => (
-                  <div key={idx} className="bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs space-y-1">
-                    <div className="flex justify-between items-center font-bold text-slate-200">
+                  <div key={idx} className="bg-zinc-900 p-2.5 rounded-lg border border-zinc-800 text-xs space-y-1 font-mono">
+                    <div className="flex justify-between items-center font-bold text-zinc-200">
                       <span>{drop.location_name}</span>
-                      <span className="text-[10px] font-mono text-red-400 bg-red-950 px-1.5 py-0.5 rounded border border-red-800">
+                      <span className="text-[10px] text-red-400 bg-red-950/80 px-1.5 py-0.5 rounded border border-red-500/40">
                         {drop.priority}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-300"><strong>Payload:</strong> {drop.cargo_payload}</p>
-                    <div className="text-[10px] font-mono text-slate-400">
+                    <p className="text-[11px] text-zinc-300"><strong>Payload:</strong> {drop.cargo_payload}</p>
+                    <div className="text-[10px] text-zinc-500">
                       Coords: Lat {drop.lat.toFixed(4)}, Lng {drop.lng.toFixed(4)}
                     </div>
                   </div>
@@ -925,25 +1022,25 @@ export const ResourcePlanner: React.FC<Props> = ({
           </div>
 
           {/* Google Maps Evacuation Corridors */}
-          <div className="bg-slate-950 p-3 sm:p-3.5 rounded-lg border border-slate-800 space-y-2.5">
-            <div className="text-xs font-bold uppercase tracking-wider text-blue-400 font-mono flex items-center space-x-1.5">
-              <MapPin className="w-3.5 h-3.5" />
+          <div className="bg-zinc-950 p-3 sm:p-3.5 rounded-lg border border-zinc-800 space-y-2.5">
+            <div className="text-xs font-bold uppercase tracking-wider text-zinc-200 font-mono flex items-center space-x-1.5">
+              <MapPin className="w-3.5 h-3.5 text-red-400" />
               <span>Evacuation Route Links (Google Maps Direct Navigation)</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-mono">
               {tacticalPlan.evacuation_corridors_gmap.map((corr, idx) => (
                 <a
                   key={idx}
                   href={corr.gmap_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="bg-slate-900 hover:bg-slate-800 p-3 rounded-lg border border-slate-800 hover:border-blue-500/50 transition flex items-center justify-between group"
+                  className="bg-zinc-900 hover:bg-zinc-800 p-3 rounded-lg border border-zinc-800 hover:border-red-500/50 transition flex items-center justify-between group"
                 >
                   <div>
-                    <div className="font-bold text-slate-200 group-hover:text-blue-300 transition">{corr.route_name}</div>
-                    <div className="text-[10px] font-mono text-emerald-400 mt-0.5">{corr.status}</div>
+                    <div className="font-bold text-zinc-200 group-hover:text-red-400 transition">{corr.route_name}</div>
+                    <div className="text-[10px] text-zinc-400 mt-0.5">{corr.status}</div>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-blue-400 transition shrink-0 ml-2" />
+                  <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-red-400 transition shrink-0 ml-2" />
                 </a>
               ))}
             </div>
@@ -952,35 +1049,35 @@ export const ResourcePlanner: React.FC<Props> = ({
       )}
 
       {/* Grid of 6 Resource Predictions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 font-mono">
         {resourceItems.map((item, idx) => {
           const Icon = item.icon;
           const pct = Math.min(100, Math.round((item.allocated / item.required) * 100));
           const isFulfilled = item.allocated >= item.required;
 
           return (
-            <div key={idx} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div key={idx} className="bg-black border border-zinc-800 rounded-xl p-5 shadow-xl space-y-4">
               <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center">
                   <Icon className={`w-5 h-5 ${item.color}`} />
                 </div>
                 <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded border ${
-                  isFulfilled ? 'bg-emerald-950 text-emerald-300 border-emerald-800' : 'bg-amber-950 text-amber-300 border-amber-800'
+                  isFulfilled ? 'bg-zinc-900 text-zinc-300 border-zinc-700' : 'bg-red-950/80 text-red-400 border-red-500/60'
                 }`}>
                   {isFulfilled ? 'OPTIMALLY STAGED' : 'CAPACITY GAP'}
                 </span>
               </div>
 
               <div>
-                <h3 className="font-bold text-sm text-white">{item.title}</h3>
+                <h3 className="font-bold text-sm text-zinc-100">{item.title}</h3>
                 <div className="mt-2 flex items-baseline justify-between font-mono">
                   <div>
-                    <span className="text-[10px] text-slate-500 block">AI PREDICTED NEED</span>
-                    <span className="text-xl font-black text-white">{item.required.toLocaleString()}</span>
+                    <span className="text-[10px] text-zinc-500 block">AI PREDICTED NEED</span>
+                    <span className="text-xl font-bold text-zinc-100">{item.required.toLocaleString()}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-slate-500 block">STAGED & DISPATCHED</span>
-                    <span className={`text-xl font-black ${isFulfilled ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    <span className="text-[10px] text-zinc-500 block">STAGED & DISPATCHED</span>
+                    <span className={`text-xl font-bold ${isFulfilled ? 'text-zinc-200' : 'text-red-400'}`}>
                       {item.allocated.toLocaleString()}
                     </span>
                   </div>
@@ -989,13 +1086,13 @@ export const ResourcePlanner: React.FC<Props> = ({
 
               {/* Fulfillment Progress Bar */}
               <div className="space-y-1 pt-2">
-                <div className="flex justify-between text-[11px] font-mono text-slate-400">
+                <div className="flex justify-between text-[11px] font-mono text-zinc-400">
                   <span>Supply Fulfillment Coverage</span>
-                  <span className={isFulfilled ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>{pct}%</span>
+                  <span className={isFulfilled ? 'text-zinc-300 font-bold' : 'text-red-400 font-bold'}>{pct}%</span>
                 </div>
-                <div className="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-800">
+                <div className="w-full bg-zinc-950 h-2 rounded-full overflow-hidden border border-zinc-800">
                   <div
-                    className={`h-full transition-all duration-500 ${isFulfilled ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                    className={`h-full transition-all duration-500 ${isFulfilled ? 'bg-zinc-400' : 'bg-red-600'}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>

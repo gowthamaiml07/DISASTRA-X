@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Header } from './components/Header';
+import { Sidebar } from './components/Sidebar';
+import { DashboardTopKPIs } from './components/DashboardTopKPIs';
+import { PageHeaderContextBar } from './components/PageHeaderContextBar';
 import { DigitalTwinSimulation } from './components/DigitalTwinSimulation';
 import { LiveWeatherTelemetryView } from './components/LiveWeatherTelemetry';
 import { AIFloodPrediction } from './components/AIFloodPrediction';
@@ -18,6 +21,7 @@ import { NotificationOrchestrator } from './components/NotificationOrchestrator'
 import { ResQEmblem } from './components/ResQEmblem';
 import { INITIAL_DIGITAL_TWIN_STATE } from './data/digitalTwinData';
 import { DigitalTwinState } from './types';
+import { LiveLocationProvider } from './context/LiveLocationContext';
 import {
   calculateFlashFloodRiskFromModelData,
   executeAutoRiskCycle,
@@ -46,7 +50,8 @@ export default function App() {
   useEffect(() => {
     const validTheme = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', validTheme);
-    document.documentElement.className = `theme-${validTheme}`;
+    document.documentElement.className = validTheme === 'dark' ? 'theme-dark dark' : 'theme-light';
+    document.documentElement.classList.toggle('dark', validTheme === 'dark');
     try {
       localStorage.setItem('cfdt_theme', validTheme);
     } catch (err) {
@@ -130,14 +135,42 @@ export default function App() {
   const [isExportOpen, setIsExportOpen] = useState<boolean>(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState<boolean>(false);
   const [showSaveNotification, setShowSaveNotification] = useState<boolean>(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('cfdt_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+
+  const toggleSidebarCollapsed = () => {
+    setIsSidebarCollapsed(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('cfdt_sidebar_collapsed', String(next));
+      } catch (err) {
+        console.warn('Failed to save sidebar state to localStorage:', err);
+      }
+      return next;
+    });
+  };
+
+  const isInitialMountRef = useRef<boolean>(true);
 
   // Automatically sync digital twin state changes to localStorage
   useEffect(() => {
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      return;
+    }
     try {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(twinState));
       setShowSaveNotification(true);
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('cfdt-data-sync-cycle', { detail: { timestamp: Date.now() } }));
+        setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('cfdt-data-sync-cycle', { detail: { timestamp: Date.now() } }));
+        }, 0);
       }
       const timer = setTimeout(() => setShowSaveNotification(false), 2000);
       return () => clearTimeout(timer);
@@ -215,134 +248,201 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans relative">
-      <Header
-        activeTab={activeTab}
-        setActiveTab={handleTabChange}
-        cityName={twinState.cityName}
-        overallRisk={twinState.prediction.overallRisk}
-        digitalTwinState={twinState}
-        currentTheme={theme}
-        onThemeChange={setTheme}
-        onOpenAnalysis={() => setIsAnalysisOpen(true)}
-        onOpenChat={() => setIsChatOpen(true)}
-        onOpenVoiceCall={() => setIsVoiceModalOpen(true)}
-        onOpenExport={() => setIsExportOpen(true)}
-        onOpenNotifications={() => setIsNotificationsOpen(true)}
-      />
+    <LiveLocationProvider digitalTwinState={twinState}>
+      <div className="min-h-screen w-full flex flex-col font-sans relative overflow-x-hidden transition-colors duration-200 bg-[var(--bg-app)]">
+        {/* Section A: Top Header */}
+        <Header
+          activeTab={activeTab}
+          setActiveTab={handleTabChange}
+          cityName={twinState.cityName}
+          overallRisk={twinState.prediction.overallRisk}
+          digitalTwinState={twinState}
+          currentTheme={theme}
+          onThemeChange={setTheme}
+          onOpenAnalysis={() => setIsAnalysisOpen(true)}
+          onOpenChat={() => setIsChatOpen(true)}
+          onOpenVoiceCall={() => setIsVoiceModalOpen(true)}
+          onOpenExport={() => setIsExportOpen(true)}
+          onOpenNotifications={() => setIsNotificationsOpen(true)}
+          onToggleMobileMenu={() => setIsMobileNavOpen(true)}
+        />
 
-      <main className="flex-1">
-        {activeTab === 'digital-twin' && (
-          <DigitalTwinSimulation
-            state={twinState}
-            onStateChange={setTwinState}
-            onOpenAnalysis={() => setIsAnalysisOpen(true)}
-            onOpenNotifications={() => setIsNotificationsOpen(true)}
-          />
-        )}
-
-        {activeTab === 'weather' && (
-          <LiveWeatherTelemetryView
-            digitalTwinState={twinState}
-            onDigitalTwinStateChange={setTwinState}
-          />
-        )}
-
-        {activeTab === 'predict' && (
-          <AIFloodPrediction
-            prediction={twinState.prediction}
-            onRunPrediction={handleRunPrediction}
-            loading={loading}
-            digitalTwinState={twinState}
-            onStateChange={setTwinState}
-          />
-        )}
-
-        {activeTab === 'routes' && (
-          <EvacuationOptimizer
-            routes={twinState.routes}
-            onOptimizeRoutes={handleOptimizeRoutes}
-            digitalTwinState={twinState}
-          />
-        )}
-
-        {activeTab === 'multi-agent' && (
-          <MultiAgentCoordination
-            agents={twinState.agents}
-            onTriggerAgentCycle={handleTriggerAgentCycle}
-          />
-        )}
-
-        {activeTab === 'resources' && (
-          <ResourcePlanner
-            resources={twinState.resources}
-            onRecalculateResources={handleRecalculateResources}
-            digitalTwinState={twinState}
-            onUpdateResources={(updatedResources) => setTwinState(prev => ({ ...prev, resources: updatedResources }))}
-          />
-        )}
-
-        {activeTab === 'xai' && (
-          <ExplainableAIPanel
-            prediction={twinState.prediction}
-          />
-        )}
-
-        {activeTab === 'dashboard' && (
-          <AnalyticsDashboard
-            state={twinState}
-            onDigitalTwinStateChange={setTwinState}
+        {/* Section B + Content Area: Sidebar on left, Content on right */}
+        <div className="flex-1 flex w-full relative">
+          <Sidebar
+            activeTab={activeTab}
+            setActiveTab={handleTabChange}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={toggleSidebarCollapsed}
+            isMobileOpen={isMobileNavOpen}
+            onCloseMobile={() => setIsMobileNavOpen(false)}
             onOpenExport={() => setIsExportOpen(true)}
+            onOpenNotifications={() => setIsNotificationsOpen(true)}
+            onOpenAnalysis={() => setIsAnalysisOpen(true)}
+            onOpenVoiceCall={() => setIsVoiceModalOpen(true)}
+            cityName={twinState.cityName}
+            currentTheme={theme}
           />
-        )}
 
-        {activeTab === 'chatbot' && (
-          <EmergencyAssistantView
-            digitalTwinState={twinState}
-            onOpenChatModal={() => setIsChatOpen(true)}
-          />
-        )}
-      </main>
+          <div className="flex-1 min-w-0 flex flex-col transition-colors duration-200">
+            <main className="flex-1 p-3.5 sm:p-5 lg:p-6 max-w-[1920px] w-full mx-auto space-y-5">
+              {/* Section C: Page Heading / Context Bar */}
+              <PageHeaderContextBar
+                activeTab={activeTab}
+                cityName={twinState.cityName}
+                overallRisk={twinState.prediction.overallRisk}
+                currentTheme={theme}
+                onOpenAnalysis={() => setIsAnalysisOpen(true)}
+                onOpenExport={() => setIsExportOpen(true)}
+                onOpenNotifications={() => setIsNotificationsOpen(true)}
+              />
 
-      {/* Floating Action Launch Button for ResQ-AI with Custom Rescue Logo & Neon Cyber Styling */}
-      <button
-        onClick={() => setIsChatOpen(true)}
-        className="fixed bottom-6 right-6 z-40 bg-gradient-to-r from-slate-950 via-slate-900 to-sky-950/90 hover:from-slate-900 hover:to-blue-950 active:scale-95 text-white font-black text-xs py-2.5 px-4 rounded-full shadow-2xl shadow-cyan-900/60 flex items-center space-x-3 transition-all duration-200 cursor-pointer border-2 border-cyan-400/80 hover:border-cyan-300 hover:shadow-cyan-500/40 group backdrop-blur-md"
-        title="Open RESQ-AI Disaster Intelligence Assistant"
-      >
-        <ResQEmblem size="sm" pulseGlow={true} />
-        <div className="flex items-center space-x-1.5">
-          <span className="text-white font-extrabold tracking-wider font-sans text-xs sm:text-sm group-hover:text-cyan-300 transition">
-            RESQ-AI
-          </span>
-          <span className="hidden md:inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-        </div>
-      </button>
+              {/* Section D: Top Summary Cards (KPIs) */}
+              <DashboardTopKPIs
+                state={twinState}
+                currentTheme={theme}
+                onSelectMetric={(metricId) => {
+                  if (metricId === 'risk') handleTabChange('predict');
+                  else if (metricId === 'routes') handleTabChange('routes');
+                  else if (metricId === 'rain') handleTabChange('weather');
+                  else if (metricId === 'river' || metricId === 'soil') handleTabChange('digital-twin');
+                  else if (metricId === 'population') handleTabChange('dashboard');
+                }}
+              />
 
-      {/* Footer */}
-      <footer className="bg-slate-950 border-t border-slate-900 py-4 px-6 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono">
-        <div className="flex items-center space-x-2">
-          <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-          <span>DISASTRA-X • Real-Time AI Disaster Operations Engine</span>
-        </div>
+              {/* Section E: Main Operational View Tabs */}
+              {activeTab === 'digital-twin' && (
+                <DigitalTwinSimulation
+                  state={twinState}
+                  onStateChange={setTwinState}
+                  onOpenAnalysis={() => setIsAnalysisOpen(true)}
+                  onOpenNotifications={() => setIsNotificationsOpen(true)}
+                  currentTheme={theme}
+                />
+              )}
 
-        {/* LocalStorage Cache Session Controls */}
-        <div className="flex items-center space-x-3 text-[11px]">
-          <div className="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-emerald-400 font-bold">
-            <Save className="w-3 h-3 text-emerald-400" />
-            <span>SESSION CACHED (localStorage)</span>
+              {activeTab === 'weather' && (
+                <LiveWeatherTelemetryView
+                  digitalTwinState={twinState}
+                  onDigitalTwinStateChange={setTwinState}
+                />
+              )}
+
+              {activeTab === 'predict' && (
+                <AIFloodPrediction
+                  prediction={twinState.prediction}
+                  onRunPrediction={handleRunPrediction}
+                  loading={loading}
+                  digitalTwinState={twinState}
+                  onStateChange={setTwinState}
+                />
+              )}
+
+              {activeTab === 'routes' && (
+                <EvacuationOptimizer
+                  routes={twinState.routes}
+                  onOptimizeRoutes={handleOptimizeRoutes}
+                  digitalTwinState={twinState}
+                />
+              )}
+
+              {activeTab === 'multi-agent' && (
+                <MultiAgentCoordination
+                  agents={twinState.agents}
+                  onTriggerAgentCycle={handleTriggerAgentCycle}
+                />
+              )}
+
+              {activeTab === 'resources' && (
+                <ResourcePlanner
+                  resources={twinState.resources}
+                  onRecalculateResources={handleRecalculateResources}
+                  digitalTwinState={twinState}
+                  onUpdateResources={(updatedResources) => setTwinState(prev => ({ ...prev, resources: updatedResources }))}
+                />
+              )}
+
+              {activeTab === 'xai' && (
+                <ExplainableAIPanel
+                  prediction={twinState.prediction}
+                />
+              )}
+
+              {activeTab === 'dashboard' && (
+                <AnalyticsDashboard
+                  state={twinState}
+                  onDigitalTwinStateChange={setTwinState}
+                  onOpenExport={() => setIsExportOpen(true)}
+                  currentTheme={theme}
+                />
+              )}
+
+              {activeTab === 'chatbot' && (
+                <EmergencyAssistantView
+                  digitalTwinState={twinState}
+                  onOpenChatModal={() => setIsChatOpen(true)}
+                />
+              )}
+            </main>
+
+            {/* Footer */}
+            <footer className={`border-t py-4 px-6 text-xs flex flex-col sm:flex-row items-center justify-between gap-3 font-sans transition-colors ${
+              theme === 'light'
+                ? 'bg-white border-[#D8E0EA] text-[#526176]'
+                : 'bg-[#0E1C2E] border-[#1E3A5F] text-slate-300'
+            }`}>
+              <div className="flex items-center space-x-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className={`font-semibold tracking-wide ${theme === 'light' ? 'text-[#172033]' : 'text-white'}`}>
+                  DISASTER-X • Real-Time AI Disaster Operations Engine
+                </span>
+                <span className={`hidden md:inline-block text-xs font-mono ${theme === 'light' ? 'text-[#66758A]' : 'text-slate-400'}`}>
+                  // LIVE HYBRID DIGITAL MESH
+                </span>
+              </div>
+
+              {/* LocalStorage Cache Session Controls */}
+              <div className="flex items-center space-x-3 text-xs">
+                <div className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg font-semibold font-mono border ${
+                  theme === 'light'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    : 'bg-slate-900 border-slate-700 text-emerald-400'
+                }`}>
+                  <Save className="w-3.5 h-3.5" />
+                  <span>SESSION CACHED</span>
+                </div>
+
+                <button
+                  onClick={handleResetSessionState}
+                  className={`flex items-center space-x-1.5 border font-medium px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                    theme === 'light'
+                      ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700 hover:text-slate-900'
+                      : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200 hover:border-slate-600'
+                  }`}
+                  title="Reset cached state to default initial settings"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Session</span>
+                </button>
+              </div>
+            </footer>
           </div>
-
-          <button
-            onClick={handleResetSessionState}
-            className="flex items-center space-x-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold px-2.5 py-1 rounded-lg transition cursor-pointer"
-            title="Reset cached state to default initial settings"
-          >
-            <RotateCcw className="w-3 h-3 text-cyan-400" />
-            <span>Reset Session</span>
-          </button>
         </div>
-      </footer>
+
+        {/* Floating Action Launch Button for ResQ-AI with Vector Logo & Blue Accent */}
+        <button
+          onClick={() => setIsChatOpen(true)}
+          className="fixed bottom-6 right-6 z-40 bg-[#102A43] hover:bg-[#1E3A5F] active:scale-95 text-white font-semibold text-xs py-2.5 px-4 rounded-full shadow-2xl flex items-center space-x-2.5 transition-all duration-200 cursor-pointer border border-blue-500/40 hover:border-blue-400 group"
+          title="Open RESQ-AI Disaster Intelligence Assistant"
+        >
+          <ResQEmblem size="sm" pulseGlow={true} />
+          <div className="flex items-center space-x-1.5">
+            <span className="text-white font-bold tracking-wider font-sans text-xs sm:text-sm group-hover:text-blue-300 transition">
+              RESQ-AI
+            </span>
+            <span className="hidden md:inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+          </div>
+        </button>
 
       {/* Modals & Drawers */}
       <GroundTruthFeedbackSidebar
@@ -382,5 +482,6 @@ export default function App() {
         digitalTwinState={twinState}
       />
     </div>
+    </LiveLocationProvider>
   );
 }

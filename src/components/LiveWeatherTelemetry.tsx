@@ -116,44 +116,44 @@ export const LiveWeatherTelemetryView: React.FC<Props> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 border border-slate-800 p-6 rounded-2xl shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div className="bg-[#092634] border border-[#144d67] p-6 rounded-2xl shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center space-x-2 bg-indigo-950 text-cyan-400 border border-indigo-800 text-xs px-3 py-1 rounded-full font-mono mb-2">
-            <Radio className="w-3.5 h-3.5 animate-pulse text-cyan-400" />
-            <span>REAL-TIME EXTERNAL WEATHER TELEMETRY SERVICE</span>
+          <div className="inline-flex items-center space-x-2 bg-[#061a24] text-[#38b4f0] border border-[#144d67] text-xs px-3 py-1 rounded-full font-mono mb-2">
+            <Radio className="w-3.5 h-3.5 animate-pulse text-[#38b4f0]" />
+            <span className="font-extrabold tracking-wide">SYS.WEATHER // SATELLITE RADAR & SENSOR TELEMETRY</span>
           </div>
-          <h2 className="text-2xl font-black text-white flex items-center space-x-3">
-            <span>Live Meteorological DISASTER-X Telemetry</span>
-            <span className="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2.5 py-1 rounded-lg font-mono">
-              OPEN-METEO API CONNECTED
+          <h2 className="text-2xl font-black text-[#F9F9F9] flex items-center space-x-3 tracking-tight">
+            <span>Live Meteorological Radar & Hydro Telemetry</span>
+            <span className="text-xs bg-[#061a24] text-emerald-400 border border-emerald-800/80 px-2.5 py-1 rounded-lg font-mono font-bold">
+              OPEN-METEO CONNECTED
             </span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Streams real-time precipitation rates, wind vector velocity, barometric pressure, and humidity from satellite Doppler telemetry to automatically recalculate flood inundation risks in the DISASTER-X environment.
+          <p className="text-xs text-slate-300 font-mono mt-1 max-w-2xl">
+            Continuous precipitation velocity, barometric gradient, river discharge, and Doppler telemetry feeding automated predictive flood modeling.
           </p>
         </div>
 
         {/* Sync Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 font-mono">
           <button
             onClick={() => setAutoSync(!autoSync)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex items-center space-x-2 border cursor-pointer transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 border cursor-pointer transition ${
               autoSync
-                ? 'bg-emerald-950 text-emerald-300 border-emerald-700 shadow-lg'
-                : 'bg-slate-900 text-slate-400 border-slate-800'
+                ? 'bg-[#061a24] text-emerald-300 border-emerald-600 shadow-lg'
+                : 'bg-[#061a24] text-slate-400 border-[#144d67]'
             }`}
           >
             <Radio className={`w-3.5 h-3.5 ${autoSync ? 'animate-pulse text-emerald-400' : ''}`} />
-            <span>AUTO-SYNC DISASTER-X: {autoSync ? 'ON (20s)' : 'OFF'}</span>
+            <span>AUTOSYNC: {autoSync ? 'ACTIVE (20s)' : 'PAUSED'}</span>
           </button>
 
           <button
             onClick={handleManualSync}
             disabled={!telemetry || isLoading}
-            className="bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-black text-xs px-4 py-2 rounded-xl shadow-lg flex items-center space-x-2 cursor-pointer transition"
+            className="bg-[#004E72] hover:bg-[#006797] disabled:opacity-50 text-[#F9F9F9] font-black text-xs px-4 py-2 rounded-xl shadow-lg flex items-center space-x-2 cursor-pointer transition border border-[#144d67]"
           >
-            <Zap className="w-4 h-4 fill-slate-950" />
-            <span>Sync Environment Now</span>
+            <Zap className="w-4 h-4 text-[#38b4f0]" />
+            <span>Sync Telemetry Now</span>
           </button>
 
           <button
@@ -164,10 +164,10 @@ export const LiveWeatherTelemetryView: React.FC<Props> = ({
               loadWeather(lat, lng, name);
             }}
             disabled={isLoading}
-            className="p-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-xl transition cursor-pointer"
+            className="p-2 bg-[#061a24] hover:bg-[#0d3446] border border-[#144d67] text-slate-300 rounded-xl transition cursor-pointer"
             title="Refresh Weather Telemetry"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-[#38b4f0]' : ''}`} />
           </button>
         </div>
       </div>

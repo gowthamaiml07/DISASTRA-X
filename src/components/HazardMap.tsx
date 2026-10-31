@@ -43,10 +43,10 @@ export const HazardMap: React.FC<HazardMapProps> = ({
 
       L.control.zoom({ position: 'bottomright' }).addTo(initialMap);
 
-      // Dark theme CartoDB tiles
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        maxZoom: 19,
-        subdomains: 'abcd'
+      // Dark theme GIS tiles (ESRI Dark Gray Canvas Base - Clean, No Watermark)
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '&copy; Esri, DeLorme, NAVTEQ',
+        maxZoom: 18
       }).addTo(initialMap);
 
       mapRef.current = initialMap;
@@ -76,7 +76,10 @@ export const HazardMap: React.FC<HazardMapProps> = ({
     });
 
     if (tileLayer === 'dark') {
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd' }).addTo(mapRef.current);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '&copy; Esri, DeLorme, NAVTEQ',
+        maxZoom: 18
+      }).addTo(mapRef.current);
     } else {
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(mapRef.current);
     }

@@ -267,24 +267,26 @@ export function executeAutoRiskCycle(
   const existingHistory = currentState.riskCycleHistory || [];
   const updatedHistory = [historyEntry, ...existingHistory].slice(0, 25);
 
-  // 7. Fire browser events for real-time reactivity
+  // 7. Fire browser events for real-time reactivity (scheduled asynchronously so it never interrupts React render or state-transition cycles)
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent('cfdt-risk-autocycle', {
-        detail: {
-          probability: modelCalc.probability,
-          delta: modelCalc.delta,
-          severity: modelCalc.severity,
-          isCritical: modelCalc.isCritical,
-          timestamp: now.toISOString()
-        }
-      })
-    );
-    window.dispatchEvent(
-      new CustomEvent('cfdt-data-sync-cycle', {
-        detail: { timestamp: now.getTime(), source: '20s-auto-risk-cycle' }
-      })
-    );
+    setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent('cfdt-risk-autocycle', {
+          detail: {
+            probability: modelCalc.probability,
+            delta: modelCalc.delta,
+            severity: modelCalc.severity,
+            isCritical: modelCalc.isCritical,
+            timestamp: now.toISOString()
+          }
+        })
+      );
+      window.dispatchEvent(
+        new CustomEvent('cfdt-data-sync-cycle', {
+          detail: { timestamp: now.getTime(), source: '20s-auto-risk-cycle' }
+        })
+      );
+    }, 0);
   }
 
   return {

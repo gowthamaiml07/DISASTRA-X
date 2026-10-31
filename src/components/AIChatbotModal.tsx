@@ -48,6 +48,7 @@ import {
 import { DigitalTwinState } from '../types';
 import { DISASTER_QA_BANK, findMatchingQA, formatStructuredQAResponse } from '../data/disasterQABank';
 import { generateResQChatFeedDataPDF } from '../utils/eocPdfGenerator';
+import { useLiveLocation } from '../context/LiveLocationContext';
 
 interface Message {
   id: string;
@@ -304,6 +305,7 @@ export const AIChatbotModal: React.FC<Props> = ({
   onClose,
   digitalTwinState
 }) => {
+  const liveLocation = useLiveLocation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -626,6 +628,14 @@ export const AIChatbotModal: React.FC<Props> = ({
             zones: digitalTwinState.zones,
             agents: digitalTwinState.agents,
             telemetryLog: digitalTwinState.telemetryLog
+          },
+          userLocation: {
+            lat: liveLocation.coords?.lat,
+            lng: liveLocation.coords?.lng,
+            accuracy: liveLocation.coords?.accuracy,
+            address: liveLocation.address?.formattedAddress || liveLocation.address?.landmark,
+            nearestShelter: liveLocation.nearestShelter,
+            userRisk: liveLocation.userRisk
           }
         })
       });
@@ -639,7 +649,12 @@ export const AIChatbotModal: React.FC<Props> = ({
 
       // If backend response is brief or raw, format with structured Playbook answer
       if (!assistantReplyContent || assistantReplyContent.length < 20) {
-        assistantReplyContent = formatStructuredQAResponse(matchedQA, textToSend, digitalTwinState);
+        assistantReplyContent = formatStructuredQAResponse(matchedQA, textToSend, digitalTwinState, {
+          coords: liveLocation.coords,
+          address: liveLocation.address,
+          nearestShelter: liveLocation.nearestShelter,
+          userRisk: liveLocation.userRisk
+        });
       }
 
       const sources = data.sources || [
@@ -704,13 +719,13 @@ export const AIChatbotModal: React.FC<Props> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">
       
-      {/* Google Gemini Chat Surface Shell */}
-      <div className="bg-[#121315] text-[#e3e3e3] w-full max-w-4xl h-[92vh] sm:h-[88vh] rounded-3xl shadow-2xl border border-[#26282c] flex flex-col overflow-hidden font-sans relative">
+      {/* ResQ AI Chat Surface Shell */}
+      <div className="bg-black text-zinc-100 w-full max-w-4xl h-[92vh] sm:h-[88vh] rounded-2xl shadow-2xl border border-zinc-800 flex flex-col overflow-hidden font-mono relative">
         
-        {/* Gemini Header */}
-        <header className="h-16 border-b border-[#202226] bg-[#121315]/95 px-5 sm:px-6 flex items-center justify-between shrink-0 relative z-10">
+        {/* Header */}
+        <header className="h-16 border-b border-zinc-800 bg-black/95 px-5 sm:px-6 flex items-center justify-between shrink-0 relative z-10">
           
           {/* Brand & Model Selector with RESQ-AI Rescue Emblem */}
           <div className="flex items-center space-x-3.5">
@@ -721,20 +736,37 @@ export const AIChatbotModal: React.FC<Props> = ({
             {/* Title & Status */}
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-white tracking-tight text-base font-sans">
+                <span className="font-extrabold text-white tracking-tight text-base font-mono">
                   ResQ-AI
                 </span>
-                <span className="text-[11px] text-cyan-300 font-semibold px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-500/40 hidden sm:inline-block shadow-sm">
+                <span className="text-[11px] text-cyan-200 font-bold px-2.5 py-0.5 rounded-full bg-cyan-950/90 border border-cyan-500/40 hidden sm:inline-block shadow-sm">
                   Disaster Intelligence
                 </span>
               </div>
-              <div className="text-[11px] text-zinc-400 flex items-center space-x-1.5 mt-0.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block"></span>
-                <span className="text-emerald-400 font-semibold">{digitalTwinState.cityName}</span>
-                <span className="text-zinc-500">•</span>
-                <span className="text-cyan-300 font-mono font-medium">{(digitalTwinState.prediction?.maxPredictedWaterLevelM || 8.45).toFixed(2)}m Gauge</span>
-                <span className="text-zinc-500">•</span>
-                <span className="text-amber-400 uppercase text-[10px] font-bold tracking-wider">{digitalTwinState.prediction?.overallRisk || 'Critical'}</span>
+              <div className="text-[11px] flex items-center space-x-1.5 sm:space-x-2 mt-0.5 flex-wrap">
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                </span>
+                <span className="text-white font-bold text-xs tracking-tight">{digitalTwinState.cityName}</span>
+                <span className="text-slate-400 font-bold">•</span>
+                <span className="text-cyan-300 font-mono font-bold text-xs">{(digitalTwinState.prediction?.maxPredictedWaterLevelM || 8.45).toFixed(2)}m Gauge</span>
+                <span className="text-slate-400 font-bold">•</span>
+                {(() => {
+                  const risk = (digitalTwinState.prediction?.overallRisk || 'Moderate').toLowerCase();
+                  const isLow = risk.includes('low');
+                  const isMod = risk.includes('mod');
+                  const badgeStyle = isLow
+                    ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50'
+                    : isMod
+                    ? 'bg-amber-950/90 text-amber-300 border-amber-500/50'
+                    : 'bg-red-950/90 text-red-300 border-red-500/50';
+                  return (
+                    <span className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded border shadow-xs ${badgeStyle}`}>
+                      {digitalTwinState.prediction?.overallRisk || 'Moderate'}
+                    </span>
+                  );
+                })()}
               </div>
             </div>
 
@@ -746,22 +778,22 @@ export const AIChatbotModal: React.FC<Props> = ({
             <button
               onClick={() => setShowTopVisualizer(!showTopVisualizer)}
               title="Toggle Live Visual Graphs & DISASTER-X Analytics"
-              className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center space-x-1.5 transition cursor-pointer ${
                 showTopVisualizer
-                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-[0_0_12px_rgba(6,182,212,0.25)]'
-                  : 'bg-[#1a1b1f] hover:bg-[#23252a] text-zinc-300 border-[#2d3036] hover:border-zinc-500'
+                  ? 'bg-red-600 text-white border-red-500 shadow-sm'
+                  : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-zinc-700'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
+              <BarChart3 className="w-3.5 h-3.5 text-red-400" />
               <span className="hidden sm:inline">Visual Analytics</span>
-              {showTopVisualizer ? <ChevronUp className="w-3 h-3 text-cyan-400" /> : <ChevronDown className="w-3 h-3 text-zinc-400" />}
+              {showTopVisualizer ? <ChevronUp className="w-3 h-3 text-white" /> : <ChevronDown className="w-3 h-3 text-zinc-400" />}
             </button>
 
             {/* New Session Button */}
             <button
               onClick={handleResetChat}
               title="Reset conversation"
-              className="p-2 hover:bg-[#1f2125] hover:text-white text-zinc-400 rounded-full transition cursor-pointer flex items-center space-x-1 text-xs"
+              className="p-2 hover:bg-zinc-900 hover:text-white text-zinc-400 rounded-lg transition cursor-pointer flex items-center space-x-1 text-xs"
             >
               <RotateCcw className="w-4 h-4" />
               <span className="hidden sm:inline text-xs">Reset</span>
@@ -771,7 +803,7 @@ export const AIChatbotModal: React.FC<Props> = ({
             <button
               onClick={onClose}
               title="Close chat"
-              className="p-2 hover:bg-[#1f2125] hover:text-white text-zinc-400 rounded-full transition cursor-pointer"
+              className="p-2 hover:bg-zinc-900 hover:text-white text-zinc-400 rounded-lg transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -823,11 +855,11 @@ export const AIChatbotModal: React.FC<Props> = ({
                 <div className="flex justify-center">
                   <ResQEmblem size="xl" pulseGlow={true} />
                 </div>
-                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-400 via-sky-300 to-orange-400 bg-clip-text text-transparent">
-                  How can ResQ-AI assist you today?
+                <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                  How can <span className="text-red-500">ResQ-AI</span> assist you today?
                 </h3>
                 <p className="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto leading-relaxed">
-                  Real-time intelligence grounded in live IoT sensors for <span className="text-zinc-200 font-semibold">{digitalTwinState.cityName}</span> and the verified Disaster Operations Playbook.
+                  Real-time intelligence grounded in live IoT sensors for <span className="text-zinc-200 font-bold">{digitalTwinState.cityName}</span> and the verified Disaster Operations Playbook.
                 </p>
               </div>
 
@@ -838,18 +870,18 @@ export const AIChatbotModal: React.FC<Props> = ({
                   return (
                     <div
                       key={cIdx}
-                      className="bg-[#18191c] border border-[#27292e] hover:border-[#383a42] rounded-2xl p-3.5 space-y-2.5 transition shadow-sm flex flex-col justify-between"
+                      className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-xl p-3.5 space-y-2.5 transition shadow-sm flex flex-col justify-between"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
-                          <div className={`p-1.5 rounded-lg bg-[#222428] ${cat.color}`}>
+                          <div className="p-1.5 rounded-lg bg-zinc-900 text-red-400">
                             <Icon className="w-4 h-4" />
                           </div>
-                          <span className="text-xs font-semibold text-zinc-200">
+                          <span className="text-xs font-bold text-zinc-200">
                             {cat.category}
                           </span>
                         </div>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${cat.badgeColor} font-medium`}>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full border bg-zinc-900 border-zinc-700 text-zinc-300 font-bold">
                           Live Synced
                         </span>
                       </div>
@@ -860,13 +892,13 @@ export const AIChatbotModal: React.FC<Props> = ({
                             key={pIdx}
                             onClick={() => handleSendMessage(p.prompt)}
                             disabled={isLoading || isStreaming}
-                            className="w-full text-left p-2 rounded-xl bg-[#1e2024] hover:bg-[#25282d] hover:text-white text-zinc-300 border border-transparent hover:border-[#353840] transition group cursor-pointer"
+                            className="w-full text-left p-2 rounded-lg bg-zinc-900/60 hover:bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition group cursor-pointer"
                           >
-                            <div className="flex items-center justify-between text-xs font-medium text-white group-hover:text-blue-300">
+                            <div className="flex items-center justify-between text-xs font-bold text-zinc-100 group-hover:text-red-400">
                               <span>{p.label}</span>
-                              <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400 shrink-0 ml-1" />
+                              <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-red-400 shrink-0 ml-1" />
                             </div>
-                            <div className="text-[11px] text-zinc-400 line-clamp-1 mt-0.5">
+                            <div className="text-[11px] text-zinc-400 line-clamp-1 mt-0.5 font-mono">
                               {p.description}
                             </div>
                           </button>
@@ -949,17 +981,17 @@ export const AIChatbotModal: React.FC<Props> = ({
                     </div>
 
                     {/* Markdown Streaming Content */}
-                    <div className="prose prose-invert max-w-none text-[14.5px] text-[#dedede] leading-relaxed font-sans space-y-3">
+                    <div className="ai-markdown max-w-none text-[14.5px] leading-relaxed font-sans space-y-3">
                       <ReactMarkdown
                         components={{
                           h1: ({ children }) => <h1 className="text-xl font-bold text-white mt-4 mb-2">{children}</h1>,
                           h2: ({ children }) => <h2 className="text-lg font-bold text-white mt-3 mb-2">{children}</h2>,
-                          h3: ({ children }) => <h3 className="text-base font-semibold text-blue-300 mt-3 mb-1.5">{children}</h3>,
-                          p: ({ children }) => <p className="mb-2 leading-relaxed text-[#dedede]">{children}</p>,
-                          ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 mb-3 text-[#dedede]">{children}</ul>,
-                          ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 mb-3 text-[#dedede]">{children}</ol>,
-                          li: ({ children }) => <li className="leading-relaxed pl-1">{children}</li>,
-                          strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                          h3: ({ children }) => <h3 className="text-base font-semibold text-cyan-300 mt-3 mb-1.5">{children}</h3>,
+                          p: ({ children }) => <p className="mb-2 leading-relaxed text-slate-200">{children}</p>,
+                          ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 mb-3 text-slate-200">{children}</ul>,
+                          ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 mb-3 text-slate-200">{children}</ol>,
+                          li: ({ children }) => <li className="leading-relaxed pl-1 text-slate-200">{children}</li>,
+                          strong: ({ children }) => <strong className="font-bold text-white">{children}</strong>,
                           a: ({ href, children }) => {
                             const isGoogleMaps = href?.includes('google.com/maps') || href?.includes('maps.google') || href?.includes('maps/dir');
                             if (isGoogleMaps) {
@@ -992,7 +1024,7 @@ export const AIChatbotModal: React.FC<Props> = ({
                                 href={href}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="inline-flex items-center space-x-1 text-blue-400 hover:text-blue-300 underline font-medium"
+                                className="inline-flex items-center space-x-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
                               >
                                 <span>{children}</span>
                                 <ExternalLink className="w-3.5 h-3.5 inline ml-0.5" />
@@ -1000,16 +1032,16 @@ export const AIChatbotModal: React.FC<Props> = ({
                             );
                           },
                           blockquote: ({ children }) => (
-                            <blockquote className="border-l-4 border-blue-500/60 pl-3 py-1 text-zinc-300 italic my-2 bg-blue-950/20 rounded-r-lg">
+                            <blockquote className="border-l-4 border-blue-500 pl-3 py-1 text-[#172033] dark:text-zinc-200 italic my-2 bg-blue-50 dark:bg-blue-950/20 rounded-r-lg">
                               {children}
                             </blockquote>
                           ),
                           code: ({ children }) => (
-                            <code className="bg-[#24262a] text-blue-300 px-1.5 py-0.5 rounded text-xs font-mono border border-[#34363c]">
+                            <code className="bg-slate-100 dark:bg-[#24262a] text-blue-600 dark:text-blue-300 px-1.5 py-0.5 rounded text-xs font-mono border border-slate-200 dark:border-[#34363c]">
                               {children}
                             </code>
                           ),
-                          hr: () => <hr className="border-[#27282c] my-3" />
+                          hr: () => <hr className="border-slate-200 dark:border-[#27282c] my-3" />
                         }}
                       >
                         {msg.content}
@@ -1215,14 +1247,14 @@ export const AIChatbotModal: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Gemini Floating Pill Input Bar */}
-        <footer className="p-3 sm:p-4 bg-[#121315] shrink-0 border-t border-[#1e2024]">
+        {/* Input Bar */}
+        <footer className="p-3 sm:p-4 bg-black shrink-0 border-t border-zinc-800">
           <div className="max-w-3xl mx-auto space-y-2">
             
             {/* Quick Interactive Visual Chips */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11.5px]">
-              <span className="text-zinc-400 font-medium text-[10.5px] uppercase tracking-wider shrink-0 mr-0.5 hidden sm:inline flex items-center gap-1">
-                <BarChart3 className="w-3 h-3 text-cyan-400" />
+              <span className="text-zinc-400 font-bold text-[10.5px] uppercase tracking-wider shrink-0 mr-0.5 hidden sm:inline flex items-center gap-1">
+                <BarChart3 className="w-3 h-3 text-red-400" />
                 Visuals:
               </span>
 
@@ -1230,7 +1262,7 @@ export const AIChatbotModal: React.FC<Props> = ({
                 type="button"
                 onClick={() => handleSendMessage('Show me an interactive bar chart of flood water depths across all city sectors.')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 hover:border-cyan-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
               >
                 <span>📊</span>
                 <span>Flood Bar Chart</span>
@@ -1240,7 +1272,7 @@ export const AIChatbotModal: React.FC<Props> = ({
                 type="button"
                 onClick={() => handleSendMessage('Display a hydrograph forecast and timeline chart for river surge and rainfall.')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-blue-300 hover:text-blue-200 border border-blue-500/30 hover:border-blue-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
               >
                 <span>📈</span>
                 <span>24h Surge Graph</span>
@@ -1250,7 +1282,7 @@ export const AIChatbotModal: React.FC<Props> = ({
                 type="button"
                 onClick={() => handleSendMessage('Show visual breakdown of deployed rescue boats, ambulances, and shelter capacities.')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-amber-300 hover:text-amber-200 border border-amber-500/30 hover:border-amber-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
               >
                 <span>🛡️</span>
                 <span>Rescue Resources</span>
@@ -1260,7 +1292,7 @@ export const AIChatbotModal: React.FC<Props> = ({
                 type="button"
                 onClick={() => handleSendMessage('What is the safest evacuation route out of my area right now?')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
               >
                 <span>🚗</span>
                 <span>Safe Routes</span>
@@ -1270,15 +1302,15 @@ export const AIChatbotModal: React.FC<Props> = ({
                 type="button"
                 onClick={() => handleSendMessage('What is our current danger risk level and what should citizens do immediately?')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-full bg-[#1c1d22] hover:bg-[#252830] text-purple-300 hover:text-purple-200 border border-purple-500/30 hover:border-purple-400/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
               >
                 <span>🎯</span>
                 <span>Citizen Action Meter</span>
               </button>
             </div>
 
-            {/* Pill Container */}
-            <div className="relative bg-[#1c1e22] border border-[#30333a] focus-within:border-zinc-500 rounded-3xl p-2 sm:p-2.5 flex items-center gap-2 shadow-lg transition duration-150">
+            {/* Input Container */}
+            <div className="relative bg-zinc-950 border border-zinc-800 focus-within:border-red-500/70 rounded-xl p-2 sm:p-2.5 flex items-center gap-2 shadow-sm transition duration-150">
               
               {/* Text Input */}
               <textarea
@@ -1288,7 +1320,7 @@ export const AIChatbotModal: React.FC<Props> = ({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Ask ResQ-AI anything about disaster operations, evacuation, or safety..."
-                className="w-full bg-transparent text-white text-sm focus:outline-none resize-none max-h-32 px-3 placeholder-zinc-500 font-sans leading-relaxed"
+                className="w-full bg-transparent text-zinc-100 text-sm focus:outline-none resize-none max-h-32 px-3 placeholder-zinc-500 font-mono leading-relaxed"
               />
 
               {/* Voice Mic Button */}
@@ -1296,10 +1328,10 @@ export const AIChatbotModal: React.FC<Props> = ({
                 type="button"
                 onClick={handleToggleListening}
                 title={isListening ? "Listening..." : "Dictate emergency query"}
-                className={`p-2.5 rounded-full transition cursor-pointer shrink-0 ${
+                className={`p-2.5 rounded-lg transition cursor-pointer shrink-0 ${
                   isListening
-                    ? 'bg-red-500 text-white animate-pulse'
-                    : 'text-zinc-400 hover:text-white hover:bg-[#282a2f]'
+                    ? 'bg-red-600 text-white animate-pulse'
+                    : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
                 }`}
               >
                 {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -1311,7 +1343,7 @@ export const AIChatbotModal: React.FC<Props> = ({
                   type="button"
                   onClick={handleStopStreaming}
                   title="Stop generating"
-                  className="p-2.5 rounded-full transition shrink-0 cursor-pointer bg-red-500 hover:bg-red-400 text-white shadow-md flex items-center justify-center"
+                  className="p-2.5 rounded-lg transition shrink-0 cursor-pointer bg-red-600 hover:bg-red-500 text-white shadow-md flex items-center justify-center"
                 >
                   <Square className="w-4 h-4 fill-current" />
                 </button>
@@ -1321,9 +1353,9 @@ export const AIChatbotModal: React.FC<Props> = ({
                   onClick={() => handleSendMessage()}
                   disabled={!input.trim() || isLoading}
                   title="Send message"
-                  className={`p-2.5 rounded-full transition shrink-0 cursor-pointer ${
+                  className={`p-2.5 rounded-lg transition shrink-0 cursor-pointer ${
                     input.trim() && !isLoading
-                      ? 'bg-blue-500 hover:bg-blue-400 text-white shadow-md'
+                      ? 'bg-red-600 hover:bg-red-500 text-white shadow-md'
                       : 'text-zinc-600 bg-transparent cursor-not-allowed'
                   }`}
                 >
@@ -1333,7 +1365,7 @@ export const AIChatbotModal: React.FC<Props> = ({
             </div>
 
             {/* Subtitle / Disclaimer */}
-            <p className="text-[11px] text-zinc-400 text-center">
+            <p className="text-[11px] text-zinc-500 text-center font-mono">
               ResQ-AI is grounded in the Disaster Operations Playbook & live IoT telemetry. Always follow local emergency authority orders.
             </p>
           </div>

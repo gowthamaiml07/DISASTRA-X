@@ -4,6 +4,7 @@ import { DigitalTwinState } from '../types';
 import { DISASTER_QA_BANK, findMatchingQA, formatStructuredQAResponse } from '../data/disasterQABank';
 import { ResQEmblem } from './ResQEmblem';
 import { ChatDisasterVisualizer, VisualizerTab } from './ChatDisasterVisualizer';
+import { useLiveLocation } from '../context/LiveLocationContext';
 import {
   MessageSquare,
   Volume2,
@@ -50,6 +51,7 @@ export const EmergencyAssistantView: React.FC<Props> = ({
   digitalTwinState,
   onOpenChatModal
 }) => {
+  const liveLocation = useLiveLocation();
   const [selectedLang, setSelectedLang] = useState(REGIONAL_LANGUAGES[0]);
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState<Array<{
@@ -113,7 +115,12 @@ export const EmergencyAssistantView: React.FC<Props> = ({
     const matchedQA = findMatchingQA(text);
 
     setTimeout(() => {
-      const botResponse = formatStructuredQAResponse(matchedQA, text, digitalTwinState);
+      const botResponse = formatStructuredQAResponse(matchedQA, text, digitalTwinState, {
+        coords: liveLocation.coords,
+        address: liveLocation.address,
+        nearestShelter: liveLocation.nearestShelter,
+        userRisk: liveLocation.userRisk
+      });
       const citationTag = matchedQA ? `10-Page Playbook: ${matchedQA.category}` : 'Live DISASTER-X Telemetry';
 
       setMessages(prev => [
@@ -160,7 +167,7 @@ export const EmergencyAssistantView: React.FC<Props> = ({
             <span>RESQ-AI EMERGENCY OPERATIONS</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-white">ResQ-AI Disaster Intelligence</h2>
-          <p className="text-xs text-slate-400 max-w-2xl">
+          <p className="text-xs sm:text-sm text-slate-200 max-w-2xl leading-relaxed">
             Real-time conversational disaster intelligence, evacuation routing, relief logistics guidance, and multilingual text-to-speech audio powered by ResQ-AI.
           </p>
         </div>
@@ -266,6 +273,20 @@ export const EmergencyAssistantView: React.FC<Props> = ({
 
           {/* Quick Query Suggestion Chips */}
           <div className="flex items-center space-x-2 overflow-x-auto pb-1 text-[11px] font-mono no-scrollbar">
+            {/* Live Location Queries */}
+            <button
+              onClick={() => handleSendMessage("Am I safe at my current live GPS location right now?")}
+              className="bg-sky-950/90 hover:bg-sky-900 text-sky-200 border border-sky-600 px-3 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition font-bold flex items-center space-x-1.5"
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
+              <span>📍 Am I Safe Here (GPS)?</span>
+            </button>
+            <button
+              onClick={() => handleSendMessage("Where is the nearest emergency shelter to my live coordinates, and how do I safely get there?")}
+              className="bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 border border-emerald-600 px-3 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition font-bold"
+            >
+              🛡️ Evacuate from My Location
+            </button>
             <button
               onClick={() => handleSendMessage("What is the safest evacuation route out of my area right now?")}
               className="bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-800 px-3 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition"
@@ -343,18 +364,18 @@ export const EmergencyAssistantView: React.FC<Props> = ({
                 {m.sender === 'user' ? (
                   <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
                 ) : (
-                  <div className="prose prose-invert max-w-none text-xs leading-relaxed font-sans space-y-2 text-slate-200">
+                  <div className="ai-markdown max-w-none text-xs leading-relaxed font-sans space-y-2">
                     <ReactMarkdown
                       components={{
                         h1: ({ children }) => <h1 className="text-sm font-bold text-white mt-2 mb-1">{children}</h1>,
                         h2: ({ children }) => <h2 className="text-xs font-bold text-white mt-2 mb-1">{children}</h2>,
                         h3: ({ children }) => <h3 className="text-xs font-semibold text-emerald-300 mt-2 mb-1">{children}</h3>,
-                        h4: ({ children }) => <h4 className="text-xs font-semibold text-emerald-400 mt-1.5 mb-1">{children}</h4>,
-                        p: ({ children }) => <p className="mb-1.5 leading-relaxed">{children}</p>,
-                        ul: ({ children }) => <ul className="list-disc pl-4 space-y-0.5 mb-2 text-slate-300">{children}</ul>,
-                        ol: ({ children }) => <ol className="list-decimal pl-4 space-y-0.5 mb-2 text-slate-300">{children}</ol>,
-                        li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-                        strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                        h4: ({ children }) => <h4 className="text-xs font-semibold text-emerald-300 mt-1.5 mb-1">{children}</h4>,
+                        p: ({ children }) => <p className="mb-1.5 leading-relaxed text-slate-200">{children}</p>,
+                        ul: ({ children }) => <ul className="list-disc pl-4 space-y-0.5 mb-2 text-slate-200">{children}</ul>,
+                        ol: ({ children }) => <ol className="list-decimal pl-4 space-y-0.5 mb-2 text-slate-200">{children}</ol>,
+                        li: ({ children }) => <li className="leading-relaxed text-slate-200">{children}</li>,
+                        strong: ({ children }) => <strong className="font-bold text-white">{children}</strong>,
                         a: ({ href, children }) => {
                           const isGoogleMaps = href?.includes('google.com/maps') || href?.includes('maps.google') || href?.includes('maps/dir');
                           if (isGoogleMaps) {

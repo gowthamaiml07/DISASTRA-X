@@ -141,33 +141,33 @@ export const ExplainableAIPanel: React.FC<Props> = ({ prediction }) => {
       )}
 
       {/* Feature Attribution Bar Charts */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="flex items-center space-x-2">
-            <BarChart2 className="w-5 h-5 text-cyan-400" />
-            <h3 className="font-bold text-white text-base">Model Feature Importance Weights (SHAP/LIME Values)</h3>
+            <BarChart2 className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
+            <h3 className="font-bold text-slate-900 dark:text-white text-base">Model Feature Importance Weights (SHAP/LIME Values)</h3>
           </div>
-          <span className="text-xs font-mono text-slate-400">Sum = 100% Contribution</span>
+          <span className="text-xs font-mono text-slate-600 dark:text-slate-300 font-bold">Sum = 100% Contribution</span>
         </div>
 
         <div className="space-y-4">
           {prediction.xaiAttribution.map((attr, idx) => (
-            <div key={idx} className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+            <div key={idx} className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
               <div className="flex justify-between items-center text-xs">
-                <span className="font-bold text-slate-200">{attr.factor}</span>
-                <span className="font-mono font-bold text-cyan-400 text-sm">{attr.importancePercent}% Contribution</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100">{attr.factor}</span>
+                <span className="font-mono font-bold text-cyan-600 dark:text-cyan-400 text-sm">{attr.importancePercent}% Contribution</span>
               </div>
 
               {/* Bar */}
-              <div className="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-800">
+              <div className="w-full bg-slate-200 dark:bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-300 dark:border-slate-800">
                 <div
                   className="h-full bg-gradient-to-r from-cyan-500 to-blue-600 rounded-full transition-all duration-500"
                   style={{ width: `${attr.importancePercent}%` }}
                 />
               </div>
 
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                <strong className="text-slate-300">Rationale:</strong> {attr.explanation}
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                <strong className="text-slate-900 dark:text-slate-200">Rationale:</strong> {attr.explanation}
               </p>
             </div>
           ))}
@@ -175,33 +175,33 @@ export const ExplainableAIPanel: React.FC<Props> = ({ prediction }) => {
       </div>
 
       {/* Decision Audit Log Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-        <h3 className="font-bold text-white text-base flex items-center space-x-2">
-          <ShieldCheck className="w-5 h-5 text-emerald-400" />
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center space-x-2">
+          <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           <span>XAI Decision Verification Matrix</span>
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-            <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold block">1. FLOOD LEVEL PREDICTION</span>
-            <div className="font-bold text-slate-200">Justification: 3.40m Peak Inundation</div>
-            <p className="text-slate-400 leading-relaxed text-[11px]">
+          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <span className="text-[10px] font-mono text-cyan-600 dark:text-cyan-400 uppercase font-bold block">1. FLOOD LEVEL PREDICTION</span>
+            <div className="font-bold text-slate-900 dark:text-slate-100">Justification: 3.40m Peak Inundation</div>
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
               Calculated by LSTM hydrograph integrating 92mm/hr rainfall with 2,850 m³/s river discharge. Confirmed by U-Net elevation grid.
             </p>
           </div>
 
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-            <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold block">2. EVACUATION ROUTE SELECTION</span>
-            <div className="font-bold text-slate-200">Justification: Route Alpha Viaduct</div>
-            <p className="text-slate-400 leading-relaxed text-[11px]">
+          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 uppercase font-bold block">2. EVACUATION ROUTE SELECTION</span>
+            <div className="font-bold text-slate-900 dark:text-slate-100">Justification: Route Alpha Viaduct</div>
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
               Chosen because Route Alpha maintains +12m clearance above peak inundation, completely avoiding submerged River Causeway.
             </p>
           </div>
 
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-            <span className="text-[10px] font-mono text-amber-400 uppercase font-bold block">3. RESOURCE ALLOCATION</span>
-            <div className="font-bold text-slate-200">Justification: 42 Boats & 10 Pumps</div>
-            <p className="text-slate-400 leading-relaxed text-[11px]">
+          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 uppercase font-bold block">3. RESOURCE ALLOCATION</span>
+            <div className="font-bold text-slate-900 dark:text-slate-100">Justification: 42 Boats & 10 Pumps</div>
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
               Calculated automatically based on 6,400 residents in Zone 4 lowlands and power grid protection at Mundakkai Tea Estate Power Substation.
             </p>
           </div>

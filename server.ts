@@ -455,7 +455,7 @@ Provide:
 // Real-Time AI Disaster Planning Chatbot Endpoint
 app.post("/api/chat", async (req, res) => {
   try {
-    const { messages, disasterContext } = req.body;
+    const { messages, disasterContext, userLocation } = req.body;
 
     if (!messages || !Array.isArray(messages)) {
       return res.status(400).json({ error: "Messages array is required" });
@@ -481,10 +481,13 @@ Topic Category: ${matchedQA.category}`
       : '  * Ridge Bypass Highway (Route Alpha): SAFE (~18 mins to Civic High School Shelter)\n  * Valley Causeway Corridor: BLOCKED / SUBMERGED';
 
     const safeRouteObj = disasterContext?.routes?.find((r: any) => r.status === 'safe') || disasterContext?.routes?.[0];
-    const safeOrigin = safeRouteObj?.originZone || disasterContext?.zones?.[0]?.name || `${disasterContext?.cityName || 'Wayanad'} Origin`;
-    const safeDest = safeRouteObj?.destinationShelter || 'Designated High-Ground Relief Shelter';
+    const safeOrigin = userLocation?.address?.landmark || safeRouteObj?.originZone || disasterContext?.zones?.[0]?.name || `${disasterContext?.cityName || 'Wayanad'} Origin`;
+    const safeDest = userLocation?.nearestShelter?.name || safeRouteObj?.destinationShelter || 'Designated High-Ground Relief Shelter';
+    
     let gmapLiveUrl = '';
-    if (safeRouteObj?.waypoints && safeRouteObj.waypoints.length > 0) {
+    if (userLocation?.coords?.lat && userLocation?.coords?.lng && userLocation?.nearestShelter?.lat && userLocation?.nearestShelter?.lng) {
+      gmapLiveUrl = `https://www.google.com/maps/dir/?api=1&origin=${userLocation.coords.lat},${userLocation.coords.lng}&destination=${userLocation.nearestShelter.lat},${userLocation.nearestShelter.lng}&travelmode=driving`;
+    } else if (safeRouteObj?.waypoints && safeRouteObj.waypoints.length > 0) {
       const origWp = safeRouteObj.waypoints[0];
       const destWp = safeRouteObj.waypoints[safeRouteObj.waypoints.length - 1];
       gmapLiveUrl = `https://www.google.com/maps/dir/?api=1&origin=${origWp.lat},${origWp.lng}&destination=${destWp.lat},${destWp.lng}&travelmode=driving`;
@@ -496,9 +499,21 @@ Topic Category: ${matchedQA.category}`
       ? disasterContext.agents.map((a: any) => `  * ${a.agentName || a.role}: Action="${a.currentAction}", Status=${a.status?.toUpperCase() || 'ACTIVE'}`).join('\n')
       : '  * Rescue Dispatch Agent: Pre-positioning amphibious craft along Sector Riverbank\n  * Traffic Optimization Agent: Automated contraflow active on North Ridge Highway';
 
+    const userLiveLocSection = userLocation?.coords ? `
+=== USER'S VERIFIED LIVE GPS LOCATION (REAL-TIME SENSOR TELEMETRY) ===
+- GPS Coordinates: ${userLocation.coords.lat}°N, ${userLocation.coords.lng}°E (Accuracy: ±${userLocation.coords.accuracy || 10}m)
+- Detected Locality / Address: ${userLocation.address?.formattedAddress || userLocation.address?.landmark || 'Active Monitored Sector'}
+- Current Assessed Flood Risk at User's Spot: ${userLocation.userRisk?.severity?.toUpperCase() || 'MODERATE'} (Est. Inundation Depth: ${userLocation.userRisk?.estimatedFloodDepthM ?? 0}m)
+- Condition Description: ${userLocation.userRisk?.description || 'Regional runoff in effect'}
+- Recommended User Action: ${userLocation.userRisk?.recommendedAction || 'Keep emergency pack accessible'}
+- Nearest Safe High-Ground Shelter: ${userLocation.nearestShelter?.name || safeDest}
+- Distance to Shelter: ${userLocation.nearestShelter?.distanceKm || safeRouteObj?.distanceKm || 4.2} km (~${userLocation.nearestShelter?.estimatedDriveMins || safeRouteObj?.estimatedTimeMins || 15} mins drive / ~${userLocation.nearestShelter?.estimatedWalkMins || 45} mins walk)
+- Turn-by-Turn GPS Navigation URL from User's Position: ${gmapLiveUrl}
+` : '';
+
     const systemInstruction = `You are ResQ-AI, an advanced AI Disaster Operations and Crisis Intelligence assistant powered by Google Gemini, the official 10-page Disaster Playbook knowledge base, and live DISASTER-X telemetry.
 Your mission is to provide clear, natural, actionable, and rapid answers to disaster queries, flood emergencies, evacuation routes, rainfall telemetry, rescue operations, relief logistics, and disaster life-safety steps, like a real ChatGPT assistant.
-
+${userLiveLocSection}
 === CURRENT LIVE DISASTER-X TELEMETRY (REAL-TIME APPLICATION STATE) ===
 - Monitored Location: ${disasterContext?.cityName || "Wayanad / Regional Basin"}
 - Simulation Time: T+${disasterContext?.simulatedTimeHour ?? 6} Hours
@@ -534,6 +549,7 @@ ${qaContextSnippet}
 
 STYLE AND RESPONSE STRUCTURE GUIDELINES:
 - Respond in a natural, empathetic, and authoritative tone directly answering the user's question first.
+- If the user asks about their personal safety, if their location is safe, where they should go, or how far the nearest shelter is, ALWAYS explicitly cite their live GPS coordinates (${userLocation?.coords?.lat ?? 'active'}°N, ${userLocation?.coords?.lng ?? 'active'}°E) and local risk status (${userLocation?.userRisk?.severity?.toUpperCase() ?? 'monitored'}), and tell them exactly how far the nearest shelter is (${userLocation?.nearestShelter?.distanceKm ?? 'nearby'} km)!
 - Reference exact live sector names, river gauge meters (${disasterContext?.riverGaugeMeters || 8.45}m), road statuses, shelter names, and resource numbers from the Live Telemetry above.
 - Organize your response using clean Markdown headings (e.g. "### Overview", "### Evacuation & Safety Actions", "### Live Telemetry & Resource Status", "### Emergency Helplines").
 - Use bullet points and numbered lists with **bold text** for key details.
@@ -543,7 +559,7 @@ STYLE AND RESPONSE STRUCTURE GUIDELINES:
 - When emergency assistance or evacuation is involved, include relevant emergency helpline numbers (112, 1070, 1077, 108, NDRF: +91-11-24363260).`;
 
     if (!ai) {
-      const fallbackReply = generateFallbackChatResponse(userPrompt, disasterContext);
+      const fallbackReply = generateFallbackChatResponse(userPrompt, disasterContext, userLocation);
       return res.json(fallbackReply);
     }
 
@@ -2440,9 +2456,9 @@ function generateFallbackPrediction(location: string, lat: number, lng: number, 
   };
 }
 
-function generateFallbackChatResponse(userPrompt: string, disasterContext: any) {
+function generateFallbackChatResponse(userPrompt: string, disasterContext: any, userLocation?: any) {
   const matchedQA = findMatchingQA(userPrompt);
-  const responseText = formatStructuredQAResponse(matchedQA, userPrompt, disasterContext);
+  const responseText = formatStructuredQAResponse(matchedQA, userPrompt, disasterContext, userLocation);
 
   return {
     role: "assistant",

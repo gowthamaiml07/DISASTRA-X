@@ -57,32 +57,32 @@ export const AlertTicker: React.FC<AlertTickerProps> = ({
     switch (severityLevel) {
       case 'Critical':
         return {
-          bg: 'bg-red-600 text-white shadow-lg shadow-red-900/50 animate-pulse border border-red-400',
+          bg: 'bg-red-600 text-white font-black border border-red-500 shadow-sm',
           badgeText: 'CRITICAL SEVERITY',
           icon: '🚨',
-          barClass: 'bg-gradient-to-r from-red-950 via-red-900 to-amber-950 border-red-500 shadow-xl'
+          barClass: 'bg-black border-b border-red-600/80 text-zinc-100'
         };
       case 'High':
         return {
-          bg: 'bg-orange-600 text-white shadow-md border border-orange-400 font-black',
+          bg: 'bg-red-700 text-white font-black border border-red-600 shadow-sm',
           badgeText: 'HIGH SEVERITY',
           icon: '⚠️',
-          barClass: 'bg-gradient-to-r from-orange-950 via-slate-900 to-amber-950 border-orange-500 shadow-lg'
+          barClass: 'bg-black border-b border-red-700/60 text-zinc-100'
         };
       case 'Medium':
         return {
-          bg: 'bg-amber-500 text-slate-950 font-black border border-amber-300',
+          bg: 'bg-zinc-900 text-zinc-200 font-bold border border-zinc-700',
           badgeText: 'MEDIUM SEVERITY',
           icon: '⚡',
-          barClass: 'bg-gradient-to-r from-amber-950 via-slate-900 to-slate-950 border-amber-600'
+          barClass: 'bg-black border-b border-zinc-800 text-zinc-300'
         };
       case 'Low':
       default:
         return {
-          bg: 'bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold',
+          bg: 'bg-zinc-950 text-zinc-400 border border-zinc-800 font-bold',
           badgeText: 'LOW SEVERITY',
           icon: '🟢',
-          barClass: 'bg-slate-900 border-slate-800 text-slate-300'
+          barClass: 'bg-black border-b border-zinc-800 text-zinc-400'
         };
     }
   })();
@@ -114,14 +114,14 @@ export const AlertTicker: React.FC<AlertTickerProps> = ({
 
   if (isDismissed && (severityLevel === 'Critical' || severityLevel === 'High')) {
     return (
-      <div className="bg-red-950/90 border-b border-red-800 text-red-200 px-4 py-1.5 flex items-center justify-between text-xs font-mono font-bold">
+      <div className="bg-black border-b border-red-800 text-red-400 px-4 py-1.5 flex items-center justify-between text-xs font-mono font-bold">
         <div className="flex items-center space-x-2">
-          <Siren className="w-4 h-4 text-red-400 animate-pulse" />
+          <Siren className="w-4 h-4 text-red-500 animate-pulse" />
           <span>⚠️ EMERGENCY ALERT TICKER MUTED ({severityLevel.toUpperCase()} SEVERITY - {calculatedFloodRiskPercent}% FLOOD RISK IN {state.cityName.toUpperCase()})</span>
         </div>
         <button
           onClick={() => setIsDismissed(false)}
-          className="text-red-300 hover:text-white underline text-[11px] cursor-pointer"
+          className="text-red-400 hover:text-white underline text-[11px] cursor-pointer"
         >
           Restore Alert Ticker
         </button>
@@ -138,15 +138,15 @@ export const AlertTicker: React.FC<AlertTickerProps> = ({
           <div
             className={`p-1.5 rounded-lg flex items-center justify-center font-black ${
               severityLevel === 'Critical'
-                ? 'bg-red-600 text-slate-950 animate-pulse shadow-lg'
+                ? 'bg-red-600 text-white animate-pulse'
                 : severityLevel === 'High'
-                ? 'bg-orange-600 text-white shadow'
+                ? 'bg-red-700 text-white'
                 : severityLevel === 'Medium'
-                ? 'bg-amber-500 text-slate-950 font-bold'
-                : 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                ? 'bg-zinc-900 text-zinc-200 border border-zinc-700'
+                : 'bg-zinc-950 text-zinc-400 border border-zinc-800'
             }`}
           >
-            {severityLevel === 'Critical' ? <Siren className="w-4 h-4" /> : <Radio className="w-4 h-4" />}
+            {severityLevel === 'Critical' ? <Siren className="w-4 h-4" /> : <Radio className="w-4 h-4 text-red-500" />}
           </div>
 
           {/* Color-Coded Severity Badge */}
@@ -161,16 +161,16 @@ export const AlertTicker: React.FC<AlertTickerProps> = ({
 
             {/* Micro Zone Severity Breakdown Badges */}
             <div className="hidden lg:flex items-center space-x-1 text-[9px]">
-              <span className="bg-red-950 text-red-300 border border-red-800 px-1.5 py-0.5 rounded font-bold" title="Critical Risk Zones">
+              <span className="bg-black text-red-400 border border-red-800 px-1.5 py-0.5 rounded font-bold" title="Critical Risk Zones">
                 CRIT: {zoneSeverityCounts.critical}
               </span>
-              <span className="bg-orange-950 text-orange-300 border border-orange-800 px-1.5 py-0.5 rounded font-bold" title="High Risk Zones">
+              <span className="bg-black text-red-300 border border-zinc-800 px-1.5 py-0.5 rounded font-bold" title="High Risk Zones">
                 HIGH: {zoneSeverityCounts.high}
               </span>
-              <span className="bg-amber-950 text-amber-300 border border-amber-800 px-1.5 py-0.5 rounded font-bold" title="Medium Risk Zones">
+              <span className="bg-black text-zinc-300 border border-zinc-800 px-1.5 py-0.5 rounded font-bold" title="Medium Risk Zones">
                 MED: {zoneSeverityCounts.medium}
               </span>
-              <span className="bg-emerald-950 text-emerald-300 border border-emerald-800 px-1.5 py-0.5 rounded font-bold" title="Low Risk Zones">
+              <span className="bg-black text-zinc-400 border border-zinc-800 px-1.5 py-0.5 rounded font-bold" title="Low Risk Zones">
                 LOW: {zoneSeverityCounts.low}
               </span>
             </div>
@@ -184,11 +184,11 @@ export const AlertTicker: React.FC<AlertTickerProps> = ({
               <span
                 key={idx}
                 className={`inline-flex items-center space-x-2 ${
-                  isExceedingThreshold ? 'text-white drop-shadow' : 'text-slate-300'
+                  isExceedingThreshold ? 'text-zinc-100' : 'text-zinc-300'
                 }`}
               >
                 <span>{msg}</span>
-                <span className="text-red-400 opacity-60 ml-4">•</span>
+                <span className="text-red-500 opacity-60 ml-4">•</span>
               </span>
             ))}
           </div>
@@ -202,9 +202,9 @@ export const AlertTicker: React.FC<AlertTickerProps> = ({
           {isExceedingThreshold && onOpenEvacuation && (
             <button
               onClick={onOpenEvacuation}
-              className="hidden sm:flex items-center space-x-1 bg-red-500 hover:bg-red-400 text-slate-950 font-black text-[11px] px-2.5 py-1 rounded-lg transition cursor-pointer shadow-md"
+              className="hidden sm:flex items-center space-x-1 bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] px-2.5 py-1 rounded-lg transition cursor-pointer shadow-md"
             >
-              <Zap className="w-3.5 h-3.5 fill-slate-950" />
+              <Zap className="w-3.5 h-3.5 fill-white" />
               <span>Evacuate</span>
             </button>
           )}
@@ -212,16 +212,16 @@ export const AlertTicker: React.FC<AlertTickerProps> = ({
           {isExceedingThreshold && onOpenChat && (
             <button
               onClick={onOpenChat}
-              className="hidden md:flex items-center space-x-1 bg-slate-950 hover:bg-slate-800 text-cyan-300 border border-cyan-700 font-bold text-[11px] px-2.5 py-1 rounded-lg transition cursor-pointer"
+              className="hidden md:flex items-center space-x-1 bg-zinc-900 hover:bg-zinc-800 text-red-400 border border-red-500/40 font-bold text-[11px] px-2.5 py-1 rounded-lg transition cursor-pointer"
             >
-              <ShieldAlert className="w-3.5 h-3.5 text-cyan-400" />
+              <ShieldAlert className="w-3.5 h-3.5 text-red-500" />
               <span>ResQ-AI</span>
             </button>
           )}
 
           <button
             onClick={() => setIsDismissed(true)}
-            className="p-1 hover:bg-red-900/60 rounded text-slate-300 hover:text-white transition cursor-pointer"
+            className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-white transition cursor-pointer"
             title="Dismiss Ticker"
           >
             <X className="w-4 h-4" />

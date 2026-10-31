@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { FloodPredictionModelOutput, SituationReport, DigitalTwinState } from '../types';
 import { generateSituationReport } from './PredictionEngine';
-import { LiveCriticalRiskTracker } from './LiveCriticalRiskTracker';
 import { Cpu, Activity, BarChart3, TrendingUp, Layers, RefreshCw, AlertTriangle, CheckCircle2, Sparkles, FileText, Copy, Check, Download, Radio, ShieldCheck, MapPin, AlertCircle } from 'lucide-react';
 import { copyToClipboard } from '../utils/clipboard';
 
@@ -64,16 +63,16 @@ export const AIFloodPrediction: React.FC<Props> = ({
   const maxHydro = Math.max(...prediction.lstmHydrograph.map(h => h.predictedWaterLevel));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 font-sans">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 border border-slate-800 p-6 rounded-2xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center space-x-2 bg-indigo-950 text-indigo-400 border border-indigo-800 text-xs px-3 py-1 rounded-full font-mono mb-2">
-            <Cpu className="w-3.5 h-3.5" />
-            <span>HYBRID CNN/U-NET & LSTM DEEP LEARNING MODEL</span>
+      <div className="bg-zinc-950 border border-zinc-800 p-6 rounded-2xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-colors">
+        <div className="space-y-1">
+          <div className="inline-flex items-center space-x-2 bg-zinc-900 text-blue-400 border border-zinc-800 text-xs px-3 py-1 rounded-full font-mono font-semibold">
+            <Cpu className="w-3.5 h-3.5 text-blue-400" />
+            <span className="tracking-wide">SYS.PREDICT // DEEP LEARNING PIPELINE</span>
           </div>
-          <h2 className="text-2xl font-extrabold text-white">Pre-Disaster AI Flood Prediction Engine</h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">Pre-Disaster AI Inundation Prediction Engine</h1>
+          <p className="text-sm sm:text-base text-zinc-400 font-normal leading-relaxed max-w-3xl">
             Predicts river inundation depth, cloudburst runoff curves, and spatial water buildup before disaster strikes.
           </p>
         </div>
@@ -81,46 +80,47 @@ export const AIFloodPrediction: React.FC<Props> = ({
         <button
           onClick={onRunPrediction}
           disabled={loading}
-          className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-lg shadow-cyan-950 flex items-center space-x-2 cursor-pointer transition disabled:opacity-50"
+          className="h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-md flex items-center space-x-2 cursor-pointer transition disabled:opacity-50 shrink-0"
         >
-          {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+          {loading ? <RefreshCw className="w-4 h-4 animate-spin text-white" /> : <Sparkles className="w-4 h-4 text-white" />}
           <span>{loading ? 'Executing Neural Inference...' : 'Re-run CNN/U-Net & LSTM Model'}</span>
         </button>
       </div>
 
-      {/* 20-Second Automated Model Telemetry & Live Critical % Tracker */}
-      {digitalTwinState && onStateChange && (
-        <LiveCriticalRiskTracker state={digitalTwinState} onStateChange={onStateChange} />
-      )}
-
       {/* Model Selector Bar */}
-      <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center space-x-2 text-xs font-bold text-slate-300">
-          <Layers className="w-4 h-4 text-cyan-400" />
+      <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-2xl flex items-center justify-between flex-wrap gap-3 font-sans">
+        <div className="flex items-center space-x-2 text-xs font-semibold text-zinc-200">
+          <Layers className="w-4 h-4 text-blue-400" />
           <span>Active Deep Learning Pipeline View:</span>
         </div>
 
-        <div className="flex items-center space-x-1">
+        <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
           <button
             onClick={() => setModelType('both')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              modelType === 'both' ? 'bg-cyan-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+              modelType === 'both'
+                ? 'bg-[#2563EB] text-white border-blue-600 shadow-md font-bold'
+                : 'bg-slate-100 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-[#D8E0EA] dark:border-zinc-800 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-zinc-800'
             }`}
           >
             Combined Hybrid Pipeline
           </button>
           <button
             onClick={() => setModelType('lstm')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              modelType === 'lstm' ? 'bg-cyan-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+              modelType === 'lstm'
+                ? 'bg-[#2563EB] text-white border-blue-600 shadow-md font-bold'
+                : 'bg-slate-100 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-[#D8E0EA] dark:border-zinc-800 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-zinc-800'
             }`}
           >
             LSTM Temporal Hydrograph
           </button>
           <button
             onClick={() => setModelType('unet')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              modelType === 'unet' ? 'bg-cyan-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+              modelType === 'unet'
+                ? 'bg-[#2563EB] text-white border-blue-600 shadow-md font-bold'
+                : 'bg-slate-100 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-[#D8E0EA] dark:border-zinc-800 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-zinc-800'
             }`}
           >
             CNN/U-Net Spatial Map
@@ -132,28 +132,28 @@ export const AIFloodPrediction: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* LSTM Rainfall-Runoff Temporal Forecast */}
         {(modelType === 'both' || modelType === 'lstm') && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <div className="flex items-center space-x-2">
-                  <TrendingUp className="w-4 h-4 text-cyan-400" />
-                  <h3 className="font-bold text-white text-base">LSTM Rainfall-Runoff Hydrograph</h3>
+                  <TrendingUp className="w-4 h-4 text-cyan-500 dark:text-cyan-400" />
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base">LSTM Rainfall-Runoff Hydrograph</h3>
                 </div>
-                <p className="text-[11px] text-slate-400">48-Hour Ahead Temporal Forecast Sequence</p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">48-Hour Ahead Temporal Forecast Sequence</p>
               </div>
-              <span className="bg-cyan-950 text-cyan-300 border border-cyan-800 text-[10px] font-mono px-2 py-0.5 rounded">
+              <span className="bg-cyan-50 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 text-[10px] font-mono px-2 py-0.5 rounded font-bold">
                 Model Acc: {prediction.aiConfidenceScore}%
               </span>
             </div>
 
             {/* Hydrograph Visualizer Bar Graph */}
             <div className="space-y-2 pt-2">
-              <div className="flex justify-between text-[11px] font-mono text-slate-400">
+              <div className="flex justify-between text-[11px] font-mono text-slate-600 dark:text-slate-300">
                 <span>Timeline Horizon</span>
-                <span>Water Level Peak: <strong className="text-red-400">{prediction.maxPredictedWaterLevelM}m</strong> at T+{prediction.peakInundationHour}h</span>
+                <span>Water Level Peak: <strong className="text-red-500 dark:text-red-400 font-bold">{prediction.maxPredictedWaterLevelM}m</strong> at T+{prediction.peakInundationHour}h</span>
               </div>
 
-              <div className="h-44 bg-slate-950 p-4 rounded-xl border border-slate-800 flex items-end justify-between space-x-2">
+              <div className="h-44 bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-end justify-between space-x-2">
                 {prediction.lstmHydrograph.map((pt) => {
                   const heightPct = Math.round((pt.predictedWaterLevel / (maxHydro || 4)) * 100);
                   const isPeak = pt.hour === prediction.peakInundationHour;
@@ -171,13 +171,13 @@ export const AIFloodPrediction: React.FC<Props> = ({
                         }`}
                         style={{ height: `${Math.max(8, heightPct)}%` }}
                       />
-                      <span className="text-[9px] font-mono text-slate-500 mt-2">+{pt.hour}h</span>
+                      <span className="text-[9px] font-mono text-slate-600 dark:text-slate-400 mt-2 font-bold">+{pt.hour}h</span>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-2">
+              <div className="flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-300 font-mono pt-2">
                 <span className="flex items-center space-x-1">
                   <span className="w-2 h-2 bg-cyan-500 rounded-full"></span>
                   <span>Predicted Flood Level (m)</span>
@@ -193,16 +193,16 @@ export const AIFloodPrediction: React.FC<Props> = ({
 
         {/* CNN/U-Net Spatial Inundation Grid */}
         {(modelType === 'both' || modelType === 'unet') && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <div className="flex items-center space-x-2">
-                  <Layers className="w-4 h-4 text-cyan-400" />
-                  <h3 className="font-bold text-white text-base">CNN/U-Net Spatial Depth Matrix</h3>
+                  <Layers className="w-4 h-4 text-cyan-500 dark:text-cyan-400" />
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base">CNN/U-Net Spatial Depth Matrix</h3>
                 </div>
-                <p className="text-[11px] text-slate-400">GIS Satellite & Topographic Pixel Segmentation</p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">GIS Satellite & Topographic Pixel Segmentation</p>
               </div>
-              <span className="bg-indigo-950 text-indigo-300 border border-indigo-800 text-[10px] font-mono px-2 py-0.5 rounded">
+              <span className="bg-indigo-50 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[10px] font-mono px-2 py-0.5 rounded font-bold">
                 U-Net ResNet-50 Encoder
               </span>
             </div>
@@ -213,20 +213,20 @@ export const AIFloodPrediction: React.FC<Props> = ({
                 const isMed = grid.inundationDepth > 0.5;
 
                 return (
-                  <div key={grid.zoneId} className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
+                  <div key={grid.zoneId} className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
                     <div>
-                      <div className="font-bold text-slate-200 capitalize">{grid.zoneId.replace('-', ' ')}</div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
-                        U-Net Confidence: <span className="font-mono text-cyan-400">{(grid.certaintyScore * 100).toFixed(1)}%</span>
+                      <div className="font-bold text-slate-900 dark:text-slate-100 capitalize">{grid.zoneId.replace('-', ' ')}</div>
+                      <div className="text-[10px] text-slate-600 dark:text-slate-300 mt-0.5 font-medium">
+                        U-Net Confidence: <span className="font-mono text-cyan-600 dark:text-cyan-400 font-bold">{(grid.certaintyScore * 100).toFixed(1)}%</span>
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <div className={`font-mono font-bold text-sm ${isHigh ? 'text-red-400' : isMed ? 'text-amber-400' : 'text-emerald-400'}`}>
+                      <div className={`font-mono font-bold text-sm ${isHigh ? 'text-red-500 dark:text-red-400' : isMed ? 'text-amber-500 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                         {grid.inundationDepth.toFixed(2)}m
                       </div>
                       <span className={`text-[9px] uppercase font-bold px-2 py-0.5 rounded ${
-                        isHigh ? 'bg-red-950 text-red-300' : isMed ? 'bg-amber-950 text-amber-300' : 'bg-emerald-950 text-emerald-300'
+                        isHigh ? 'bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800' : isMed ? 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                       }`}>
                         {isHigh ? 'High Inundation' : isMed ? 'Moderate' : 'Low/Dry'}
                       </span>
