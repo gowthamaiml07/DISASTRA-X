@@ -549,60 +549,60 @@ html[data-theme="light"] .border-\[\#334155\],
    ========================================================================== */
 
 /* Primary Text in Light Mode: Headings and high-contrast text */
-html[data-theme="light"] h1:not(.utility-bar *):not(button *),
-html[data-theme="light"] h2:not(.utility-bar *):not(button *),
-html[data-theme="light"] h3:not(.utility-bar *):not(button *),
-html[data-theme="light"] h4:not(.utility-bar *):not(button *),
-html[data-theme="light"] .text-zinc-100:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-zinc-200:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-slate-100:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-slate-200:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-\[\#F9F9F9\],
-html[data-theme="light"] .text-\[\#F1F5F9\],
-.theme-light h1:not(.utility-bar *):not(button *),
-.theme-light h2:not(.utility-bar *):not(button *),
-.theme-light h3:not(.utility-bar *):not(button *),
-.theme-light h4:not(.utility-bar *):not(button *),
-.theme-light .text-zinc-100:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-zinc-200:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-slate-100:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-slate-200:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-\[\#F9F9F9\],
-.theme-light .text-\[\#F1F5F9\] {
+html[data-theme="light"] h1:not(.utility-bar *):not(button *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] h2:not(.utility-bar *):not(button *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] h3:not(.utility-bar *):not(button *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] h4:not(.utility-bar *):not(button *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-zinc-100:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-zinc-200:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-slate-100:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-slate-200:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-\[\#F9F9F9\]:not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *),
+html[data-theme="light"] .text-\[\#F1F5F9\]:not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *),
+.theme-light h1:not(.utility-bar *):not(button *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light h2:not(.utility-bar *):not(button *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light h3:not(.utility-bar *):not(button *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light h4:not(.utility-bar *):not(button *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-zinc-100:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-zinc-200:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-slate-100:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-slate-200:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-\[\#F9F9F9\]:not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *),
+.theme-light .text-\[\#F1F5F9\]:not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *) {
   color: #172033 !important;
 }
 
 /* Secondary Text in Light Mode: Descriptions, labels, secondary metadata */
-html[data-theme="light"] .text-zinc-300:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-zinc-400:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-slate-300:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-slate-400:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-zinc-300:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-zinc-400:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-slate-300:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-slate-400:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *) {
+html[data-theme="light"] .text-zinc-300:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-zinc-400:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-slate-300:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-slate-400:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-zinc-300:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-zinc-400:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-slate-300:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-slate-400:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *) {
   color: #526176 !important;
 }
 
 /* Muted Text in Light Mode: Subtitle prefixes, minor timestamps */
-html[data-theme="light"] .text-zinc-500:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-zinc-600:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-slate-500:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-html[data-theme="light"] .text-slate-600:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-zinc-500:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-zinc-600:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-slate-500:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *),
-.theme-light .text-slate-600:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *) {
+html[data-theme="light"] .text-zinc-500:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-zinc-600:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-slate-500:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] .text-slate-600:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-zinc-500:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-zinc-600:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-slate-500:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light .text-slate-600:not(.utility-bar *):not(.bg-blue-600 *):not(.bg-red-600 *):not(.bg-emerald-600 *):not(button.bg-blue-600 *):not(button.bg-red-600 *):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *) {
   color: #66758A !important;
 }
 
-/* Fix any stray white text on white cards in Light Mode (strictly excluding elements with colored backgrounds) */
-html[data-theme="light"] span.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button):not([class*="badge"]),
-html[data-theme="light"] p.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button),
-html[data-theme="light"] div.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button),
-.theme-light span.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button):not([class*="badge"]),
-.theme-light p.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button),
-.theme-light div.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button) {
+/* Fix any stray white text on white cards in Light Mode (strictly excluding elements with colored backgrounds or inside ResQ-AI dark modals) */
+html[data-theme="light"] span.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button):not([class*="badge"]):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] p.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+html[data-theme="light"] div.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light span.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button):not([class*="badge"]):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light p.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *),
+.theme-light div.text-white:not([class*="bg-red-"]):not([class*="bg-red-"] *):not([class*="bg-blue-"]):not([class*="bg-blue-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not([class*="bg-amber-"]):not([class*="bg-amber-"] *):not([class*="bg-cyan-"]):not([class*="bg-cyan-"] *):not(.utility-bar *):not(button *):not(button):not(.resq-modal *):not([data-resq-modal] *):not(.resq-user-bubble *):not(.resq-bot-card *) {
   color: #172033 !important;
 }
 
@@ -908,3 +908,82 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 ::-webkit-scrollbar-thumb:hover {
   background: var(--action-primary);
 }
+
+/* ==========================================================================
+   RESQ-AI CHAT SURFACE & HIGH-CONTRAST DARK THEME GUARANTEE
+   Ensures all text in ResQ-AI bubbles, inputs, and cards is crisp, lite, and 100% visible
+   ========================================================================== */
+.resq-modal,
+[data-resq-modal] {
+  color: #FFFFFF !important;
+}
+
+.resq-user-bubble,
+.resq-user-bubble *,
+[data-resq-modal] .resq-user-bubble,
+[data-resq-modal] .resq-user-bubble *,
+html[data-theme="light"] .resq-user-bubble,
+html[data-theme="light"] .resq-user-bubble *,
+.theme-light .resq-user-bubble,
+.theme-light .resq-user-bubble * {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.resq-bot-card,
+.resq-bot-card p,
+.resq-bot-card li,
+.resq-bot-card div,
+.resq-bot-card span:not([class*="text-"]),
+[data-resq-modal] .resq-bot-card,
+[data-resq-modal] .resq-bot-card p,
+[data-resq-modal] .resq-bot-card li,
+[data-resq-modal] .resq-bot-card div,
+html[data-theme="light"] .resq-bot-card p,
+html[data-theme="light"] .resq-bot-card li,
+html[data-theme="light"] .resq-bot-card div {
+  color: #F1F5F9 !important;
+  -webkit-text-fill-color: #F1F5F9 !important;
+}
+
+.resq-bot-card h1,
+.resq-bot-card h2,
+.resq-bot-card h3,
+.resq-bot-card strong,
+[data-resq-modal] .resq-bot-card h1,
+[data-resq-modal] .resq-bot-card h2,
+[data-resq-modal] .resq-bot-card h3,
+[data-resq-modal] .resq-bot-card strong,
+html[data-theme="light"] .resq-bot-card h1,
+html[data-theme="light"] .resq-bot-card h2,
+html[data-theme="light"] .resq-bot-card h3,
+html[data-theme="light"] .resq-bot-card strong {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+[data-resq-modal] textarea,
+.resq-modal textarea,
+html[data-theme="light"] [data-resq-modal] textarea,
+html[data-theme="light"] .resq-modal textarea {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+[data-resq-modal] textarea::placeholder,
+.resq-modal textarea::placeholder {
+  color: #94A3B8 !important;
+  -webkit-text-fill-color: #94A3B8 !important;
+}
+
+.resq-user-bubble {
+  background-color: #1E2638 !important;
+  color: #FFFFFF !important;
+  border-color: rgba(59, 130, 246, 0.4) !important;
+}
+
+[data-resq-modal] button:not([class*="bg-red-"]):not([class*="bg-blue-"]):not([class*="bg-emerald-"]),
+.resq-modal button:not([class*="bg-red-"]):not([class*="bg-blue-"]):not([class*="bg-emerald-"]) {
+  color: #F1F5F9;
+}
+

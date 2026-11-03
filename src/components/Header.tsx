@@ -225,7 +225,10 @@ export const Header: React.FC<HeaderProps> = ({
             <span className={`text-[10px] uppercase font-extrabold ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
               SECTOR:
             </span>
-            <span className={`font-extrabold truncate max-w-[150px] ${isLight ? 'text-slate-950' : 'text-white'}`}>
+            <span
+              className={`font-extrabold truncate max-w-[150px] ${isLight ? 'text-slate-950' : 'text-white'}`}
+              style={{ color: isLight ? '#0B1220' : '#FFFFFF' }}
+            >
               {cityName}
             </span>
           </div>

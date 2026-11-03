@@ -348,31 +348,36 @@ export const EmergencyAssistantView: React.FC<Props> = ({
                 key={idx}
                 className={`p-3.5 rounded-2xl max-w-[85%] space-y-1.5 ${
                   m.sender === 'user'
-                    ? 'ml-auto bg-emerald-600 text-white font-medium rounded-tr-sm'
-                    : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-sm'
+                    ? 'ml-auto bg-emerald-600 text-white font-medium rounded-tr-sm resq-user-bubble'
+                    : 'bg-slate-900 border border-slate-800 text-slate-100 rounded-tl-sm resq-bot-card'
                 }`}
+                style={
+                  m.sender === 'user'
+                    ? { color: '#FFFFFF', backgroundColor: '#059669' }
+                    : { color: '#F1F5F9', backgroundColor: '#0F172A' }
+                }
               >
-                <div className="flex justify-between items-center text-[10px] opacity-75 font-mono mb-1">
-                  <span>{m.sender === 'user' ? 'You' : 'ResQ-AI'}</span>
+                <div className="flex justify-between items-center text-[10px] opacity-80 font-mono mb-1 text-slate-300" style={{ color: '#CBD5E1' }}>
+                  <span className="font-bold">{m.sender === 'user' ? 'You' : 'ResQ-AI'}</span>
                   <span>{m.timestamp}</span>
                 </div>
                 {m.citation && (
-                  <div className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-900/60 inline-block mb-1">
+                  <div className="text-[10px] font-mono text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-700/60 inline-block mb-1" style={{ color: '#6EE7B7' }}>
                     {m.citation}
                   </div>
                 )}
                 {m.sender === 'user' ? (
-                  <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
+                  <p className="leading-relaxed whitespace-pre-wrap font-medium" style={{ color: '#FFFFFF' }}>{m.text}</p>
                 ) : (
-                  <div className="ai-markdown max-w-none text-xs leading-relaxed font-sans space-y-2">
+                  <div className="ai-markdown max-w-none text-xs leading-relaxed font-sans space-y-2" style={{ color: '#F1F5F9' }}>
                     <ReactMarkdown
                       components={{
-                        h1: ({ children }) => <h1 className="text-sm font-bold text-white mt-2 mb-1">{children}</h1>,
-                        h2: ({ children }) => <h2 className="text-xs font-bold text-white mt-2 mb-1">{children}</h2>,
-                        h3: ({ children }) => <h3 className="text-xs font-semibold text-emerald-300 mt-2 mb-1">{children}</h3>,
-                        h4: ({ children }) => <h4 className="text-xs font-semibold text-emerald-300 mt-1.5 mb-1">{children}</h4>,
-                        p: ({ children }) => <p className="mb-1.5 leading-relaxed text-slate-200">{children}</p>,
-                        ul: ({ children }) => <ul className="list-disc pl-4 space-y-0.5 mb-2 text-slate-200">{children}</ul>,
+                        h1: ({ children }) => <h1 className="text-sm font-bold text-white mt-2 mb-1" style={{ color: '#FFFFFF' }}>{children}</h1>,
+                        h2: ({ children }) => <h2 className="text-xs font-bold text-white mt-2 mb-1" style={{ color: '#FFFFFF' }}>{children}</h2>,
+                        h3: ({ children }) => <h3 className="text-xs font-semibold text-emerald-300 mt-2 mb-1" style={{ color: '#6EE7B7' }}>{children}</h3>,
+                        h4: ({ children }) => <h4 className="text-xs font-semibold text-emerald-300 mt-1.5 mb-1" style={{ color: '#6EE7B7' }}>{children}</h4>,
+                        p: ({ children }) => <p className="mb-1.5 leading-relaxed text-slate-100" style={{ color: '#F1F5F9' }}>{children}</p>,
+                        ul: ({ children }) => <ul className="list-disc pl-4 space-y-0.5 mb-2 text-slate-100" style={{ color: '#F1F5F9' }}>{children}</ul>,
                         ol: ({ children }) => <ol className="list-decimal pl-4 space-y-0.5 mb-2 text-slate-200">{children}</ol>,
                         li: ({ children }) => <li className="leading-relaxed text-slate-200">{children}</li>,
                         strong: ({ children }) => <strong className="font-bold text-white">{children}</strong>,

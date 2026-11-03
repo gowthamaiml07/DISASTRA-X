@@ -159,14 +159,18 @@ export const PageHeaderContextBar: React.FC<PageHeaderContextBarProps> = ({
             </div>
 
             <div
-              className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono border font-semibold ${
+              className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono border font-bold ${
                 isLight
-                  ? 'bg-slate-100 text-slate-900 border-slate-300'
+                  ? 'bg-slate-100 text-slate-950 border-slate-300'
                   : 'bg-slate-900 text-white border-slate-700'
               }`}
+              style={{
+                color: isLight ? '#0B1220' : '#FFFFFF',
+                backgroundColor: isLight ? '#F1F5F9' : '#0F172A'
+              }}
             >
               <MapPin className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />
-              <span className="font-bold text-slate-950 dark:text-white">{cityName}</span>
+              <span className="font-bold" style={{ color: isLight ? '#0B1220' : '#FFFFFF' }}>{cityName}</span>
             </div>
 
             <div className={`inline-flex items-center space-x-1.5 text-[11px] font-mono font-bold ${

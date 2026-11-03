@@ -722,7 +722,11 @@ export const AIChatbotModal: React.FC<Props> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">
       
       {/* ResQ AI Chat Surface Shell */}
-      <div className="bg-black text-zinc-100 w-full max-w-4xl h-[92vh] sm:h-[88vh] rounded-2xl shadow-2xl border border-zinc-800 flex flex-col overflow-hidden font-mono relative">
+      <div
+        data-resq-modal="true"
+        className="resq-modal bg-black text-white w-full max-w-4xl h-[92vh] sm:h-[88vh] rounded-2xl shadow-2xl border border-zinc-800 flex flex-col overflow-hidden font-mono relative"
+        style={{ color: '#FFFFFF' }}
+      >
         
         {/* Header */}
         <header className="h-16 border-b border-zinc-800 bg-black/95 px-5 sm:px-6 flex items-center justify-between shrink-0 relative z-10">
@@ -870,18 +874,19 @@ export const AIChatbotModal: React.FC<Props> = ({
                   return (
                     <div
                       key={cIdx}
-                      className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-xl p-3.5 space-y-2.5 transition shadow-sm flex flex-col justify-between"
+                      className="bg-[#12151C] border border-[#2A3346] hover:border-[#3D4C68] rounded-xl p-3.5 space-y-2.5 transition shadow-sm flex flex-col justify-between"
+                      style={{ backgroundColor: '#12151C', color: '#F1F5F9' }}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
                           <div className="p-1.5 rounded-lg bg-zinc-900 text-red-400">
                             <Icon className="w-4 h-4" />
                           </div>
-                          <span className="text-xs font-bold text-zinc-200">
+                          <span className="text-xs font-bold text-white" style={{ color: '#FFFFFF' }}>
                             {cat.category}
                           </span>
                         </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full border bg-zinc-900 border-zinc-700 text-zinc-300 font-bold">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full border bg-zinc-900 border-zinc-700 text-slate-200 font-bold" style={{ color: '#E2E8F0' }}>
                           Live Synced
                         </span>
                       </div>
@@ -892,13 +897,14 @@ export const AIChatbotModal: React.FC<Props> = ({
                             key={pIdx}
                             onClick={() => handleSendMessage(p.prompt)}
                             disabled={isLoading || isStreaming}
-                            className="w-full text-left p-2 rounded-lg bg-zinc-900/60 hover:bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition group cursor-pointer"
+                            className="w-full text-left p-2 rounded-lg bg-[#181D27] hover:bg-[#202735] text-slate-200 border border-[#2D3748] hover:border-red-500/50 transition group cursor-pointer"
+                            style={{ backgroundColor: '#181D27', color: '#F1F5F9' }}
                           >
-                            <div className="flex items-center justify-between text-xs font-bold text-zinc-100 group-hover:text-red-400">
+                            <div className="flex items-center justify-between text-xs font-bold text-white group-hover:text-red-400" style={{ color: '#FFFFFF' }}>
                               <span>{p.label}</span>
                               <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-red-400 shrink-0 ml-1" />
                             </div>
-                            <div className="text-[11px] text-zinc-400 line-clamp-1 mt-0.5 font-mono">
+                            <div className="text-[11px] text-slate-300 line-clamp-1 mt-0.5 font-mono" style={{ color: '#CBD5E1' }}>
                               {p.description}
                             </div>
                           </button>
@@ -920,22 +926,22 @@ export const AIChatbotModal: React.FC<Props> = ({
               {msg.role === 'user' ? (
                 <div className="flex flex-col items-end space-y-1.5 group">
                   {/* Meta Bar */}
-                  <div className="flex items-center space-x-2 px-1 text-[11px] text-zinc-400">
+                  <div className="flex items-center space-x-2 px-1 text-[11px] text-slate-300" style={{ color: '#CBD5E1' }}>
                     <button
                       onClick={() => handleCopyText(msg.id, msg.content)}
                       title="Copy question"
-                      className="opacity-0 group-hover:opacity-100 hover:text-white text-zinc-400 transition cursor-pointer p-0.5"
+                      className="opacity-0 group-hover:opacity-100 hover:text-white text-slate-300 transition cursor-pointer p-0.5"
                     >
                       {copiedId === msg.id ? (
-                        <span className="text-emerald-400 flex items-center gap-0.5">
+                        <span className="text-emerald-400 flex items-center gap-0.5 font-medium">
                           <Check className="w-3 h-3" /> Copied
                         </span>
                       ) : (
-                        <Copy className="w-3 h-3" />
+                        <Copy className="w-3 h-3 text-slate-300" />
                       )}
                     </button>
-                    <span>{msg.timestamp}</span>
-                    <span className="font-semibold text-zinc-300 flex items-center gap-1">
+                    <span className="text-slate-300 font-mono" style={{ color: '#CBD5E1' }}>{msg.timestamp}</span>
+                    <span className="font-semibold text-slate-200 flex items-center gap-1" style={{ color: '#F1F5F9' }}>
                       You
                       <span className="w-4 h-4 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center justify-center text-[9px]">
                         <User className="w-2.5 h-2.5" />
@@ -944,8 +950,11 @@ export const AIChatbotModal: React.FC<Props> = ({
                   </div>
 
                   {/* Bubble Surface */}
-                  <div className="bg-gradient-to-br from-[#2c2f35] to-[#212327] border border-[#3b3d45] text-zinc-100 rounded-2xl rounded-tr-sm px-5 py-3.5 shadow-md max-w-[88%] sm:max-w-[78%] text-[14.5px] leading-relaxed whitespace-pre-wrap select-text">
-                    {msg.content}
+                  <div
+                    className="resq-user-bubble bg-[#1E2638] border border-blue-500/40 text-white rounded-2xl rounded-tr-sm px-5 py-3.5 shadow-xl max-w-[88%] sm:max-w-[78%] text-[14.5px] leading-relaxed whitespace-pre-wrap select-text font-sans font-medium"
+                    style={{ color: '#FFFFFF', backgroundColor: '#1E2638' }}
+                  >
+                    <span style={{ color: '#FFFFFF' }}>{msg.content}</span>
                   </div>
                 </div>
               ) : (
@@ -956,14 +965,17 @@ export const AIChatbotModal: React.FC<Props> = ({
                   </div>
 
                   {/* Bot Content Card */}
-                  <div className="bg-[#17181b] border border-[#27282c] hover:border-[#35373d] transition-colors rounded-2xl rounded-tl-sm p-4 sm:p-5.5 shadow-md text-zinc-200 w-full space-y-3.5">
+                  <div
+                    className="resq-bot-card bg-[#141822] border border-[#2b3548] hover:border-[#3d4b66] transition-colors rounded-2xl rounded-tl-sm p-4 sm:p-5.5 shadow-md text-slate-100 w-full space-y-3.5"
+                    style={{ color: '#F1F5F9', backgroundColor: '#141822' }}
+                  >
                     
                     {/* Header Row */}
-                    <div className="flex items-center justify-between border-b border-[#232428] pb-2.5">
+                    <div className="flex items-center justify-between border-b border-[#232938] pb-2.5">
                       <div className="flex items-center space-x-2">
-                        <span className="text-xs font-semibold text-white tracking-wide flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-white tracking-wide flex items-center gap-1.5" style={{ color: '#FFFFFF' }}>
                           ResQ-AI
-                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-500/30">
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-500/40" style={{ color: '#67E8F9' }}>
                             Disaster Intelligence
                           </span>
                         </span>
@@ -975,23 +987,23 @@ export const AIChatbotModal: React.FC<Props> = ({
                         )}
                       </div>
 
-                      <div className="text-[11px] text-zinc-400">
+                      <div className="text-[11px] text-slate-400 font-mono" style={{ color: '#94A3B8' }}>
                         {msg.timestamp}
                       </div>
                     </div>
 
                     {/* Markdown Streaming Content */}
-                    <div className="ai-markdown max-w-none text-[14.5px] leading-relaxed font-sans space-y-3">
+                    <div className="ai-markdown max-w-none text-[14.5px] leading-relaxed font-sans space-y-3" style={{ color: '#F1F5F9' }}>
                       <ReactMarkdown
                         components={{
-                          h1: ({ children }) => <h1 className="text-xl font-bold text-white mt-4 mb-2">{children}</h1>,
-                          h2: ({ children }) => <h2 className="text-lg font-bold text-white mt-3 mb-2">{children}</h2>,
-                          h3: ({ children }) => <h3 className="text-base font-semibold text-cyan-300 mt-3 mb-1.5">{children}</h3>,
-                          p: ({ children }) => <p className="mb-2 leading-relaxed text-slate-200">{children}</p>,
-                          ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 mb-3 text-slate-200">{children}</ul>,
-                          ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 mb-3 text-slate-200">{children}</ol>,
-                          li: ({ children }) => <li className="leading-relaxed pl-1 text-slate-200">{children}</li>,
-                          strong: ({ children }) => <strong className="font-bold text-white">{children}</strong>,
+                          h1: ({ children }) => <h1 className="text-xl font-bold text-white mt-4 mb-2" style={{ color: '#FFFFFF' }}>{children}</h1>,
+                          h2: ({ children }) => <h2 className="text-lg font-bold text-white mt-3 mb-2" style={{ color: '#FFFFFF' }}>{children}</h2>,
+                          h3: ({ children }) => <h3 className="text-base font-semibold text-cyan-300 mt-3 mb-1.5" style={{ color: '#67E8F9' }}>{children}</h3>,
+                          p: ({ children }) => <p className="mb-2 leading-relaxed text-slate-100" style={{ color: '#F1F5F9' }}>{children}</p>,
+                          ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 mb-3 text-slate-100" style={{ color: '#F1F5F9' }}>{children}</ul>,
+                          ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 mb-3 text-slate-100" style={{ color: '#F1F5F9' }}>{children}</ol>,
+                          li: ({ children }) => <li className="leading-relaxed pl-1 text-slate-100" style={{ color: '#F1F5F9' }}>{children}</li>,
+                          strong: ({ children }) => <strong className="font-bold text-white" style={{ color: '#FFFFFF' }}>{children}</strong>,
                           a: ({ href, children }) => {
                             const isGoogleMaps = href?.includes('google.com/maps') || href?.includes('maps.google') || href?.includes('maps/dir');
                             if (isGoogleMaps) {
@@ -1024,7 +1036,8 @@ export const AIChatbotModal: React.FC<Props> = ({
                                 href={href}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="inline-flex items-center space-x-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                                className="inline-flex items-center space-x-1 text-blue-400 hover:text-blue-300 hover:underline font-semibold"
+                                style={{ color: '#60A5FA' }}
                               >
                                 <span>{children}</span>
                                 <ExternalLink className="w-3.5 h-3.5 inline ml-0.5" />
@@ -1032,16 +1045,16 @@ export const AIChatbotModal: React.FC<Props> = ({
                             );
                           },
                           blockquote: ({ children }) => (
-                            <blockquote className="border-l-4 border-blue-500 pl-3 py-1 text-[#172033] dark:text-zinc-200 italic my-2 bg-blue-50 dark:bg-blue-950/20 rounded-r-lg">
+                            <blockquote className="border-l-4 border-blue-500 pl-3 py-1 text-slate-100 italic my-2 bg-blue-950/30 rounded-r-lg" style={{ color: '#F1F5F9' }}>
                               {children}
                             </blockquote>
                           ),
                           code: ({ children }) => (
-                            <code className="bg-slate-100 dark:bg-[#24262a] text-blue-600 dark:text-blue-300 px-1.5 py-0.5 rounded text-xs font-mono border border-slate-200 dark:border-[#34363c]">
+                            <code className="bg-[#1e2330] text-blue-300 px-1.5 py-0.5 rounded text-xs font-mono border border-[#2d3748]" style={{ color: '#93C5FD' }}>
                               {children}
                             </code>
                           ),
-                          hr: () => <hr className="border-slate-200 dark:border-[#27282c] my-3" />
+                          hr: () => <hr className="border-slate-800 my-3" />
                         }}
                       >
                         {msg.content}
@@ -1253,7 +1266,7 @@ export const AIChatbotModal: React.FC<Props> = ({
             
             {/* Quick Interactive Visual Chips */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11.5px]">
-              <span className="text-zinc-400 font-bold text-[10.5px] uppercase tracking-wider shrink-0 mr-0.5 hidden sm:inline flex items-center gap-1">
+              <span className="text-slate-300 font-bold text-[10.5px] uppercase tracking-wider shrink-0 mr-0.5 hidden sm:inline flex items-center gap-1" style={{ color: '#CBD5E1' }}>
                 <BarChart3 className="w-3 h-3 text-red-400" />
                 Visuals:
               </span>
@@ -1262,55 +1275,60 @@ export const AIChatbotModal: React.FC<Props> = ({
                 type="button"
                 onClick={() => handleSendMessage('Show me an interactive bar chart of flood water depths across all city sectors.')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[#181D27] hover:bg-[#202735] text-slate-100 hover:text-white border border-[#2D3748] hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer font-sans"
+                style={{ backgroundColor: '#181D27', color: '#FFFFFF' }}
               >
                 <span>📊</span>
-                <span>Flood Bar Chart</span>
+                <span style={{ color: '#FFFFFF' }}>Flood Bar Chart</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSendMessage('Display a hydrograph forecast and timeline chart for river surge and rainfall.')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[#181D27] hover:bg-[#202735] text-slate-100 hover:text-white border border-[#2D3748] hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer font-sans"
+                style={{ backgroundColor: '#181D27', color: '#FFFFFF' }}
               >
                 <span>📈</span>
-                <span>24h Surge Graph</span>
+                <span style={{ color: '#FFFFFF' }}>24h Surge Graph</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSendMessage('Show visual breakdown of deployed rescue boats, ambulances, and shelter capacities.')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[#181D27] hover:bg-[#202735] text-slate-100 hover:text-white border border-[#2D3748] hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer font-sans"
+                style={{ backgroundColor: '#181D27', color: '#FFFFFF' }}
               >
                 <span>🛡️</span>
-                <span>Rescue Resources</span>
+                <span style={{ color: '#FFFFFF' }}>Rescue Resources</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSendMessage('What is the safest evacuation route out of my area right now?')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[#181D27] hover:bg-[#202735] text-slate-100 hover:text-white border border-[#2D3748] hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer font-sans"
+                style={{ backgroundColor: '#181D27', color: '#FFFFFF' }}
               >
                 <span>🚗</span>
-                <span>Safe Routes</span>
+                <span style={{ color: '#FFFFFF' }}>Safe Routes</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSendMessage('What is our current danger risk level and what should citizens do immediately?')}
                 disabled={isLoading || isStreaming}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[#181D27] hover:bg-[#202735] text-slate-100 hover:text-white border border-[#2D3748] hover:border-red-500/50 transition shrink-0 flex items-center space-x-1 cursor-pointer font-sans"
+                style={{ backgroundColor: '#181D27', color: '#FFFFFF' }}
               >
                 <span>🎯</span>
-                <span>Citizen Action Meter</span>
+                <span style={{ color: '#FFFFFF' }}>Citizen Action Meter</span>
               </button>
             </div>
 
             {/* Input Container */}
-            <div className="relative bg-zinc-950 border border-zinc-800 focus-within:border-red-500/70 rounded-xl p-2 sm:p-2.5 flex items-center gap-2 shadow-sm transition duration-150">
+            <div className="relative bg-[#0E121A] border border-[#2B3548] focus-within:border-red-500/70 rounded-xl p-2 sm:p-2.5 flex items-center gap-2 shadow-sm transition duration-150" style={{ backgroundColor: '#0E121A' }}>
               
               {/* Text Input */}
               <textarea
@@ -1320,7 +1338,8 @@ export const AIChatbotModal: React.FC<Props> = ({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Ask ResQ-AI anything about disaster operations, evacuation, or safety..."
-                className="w-full bg-transparent text-zinc-100 text-sm focus:outline-none resize-none max-h-32 px-3 placeholder-zinc-500 font-mono leading-relaxed"
+                className="w-full bg-transparent text-white text-sm focus:outline-none resize-none max-h-32 px-3 placeholder-slate-400 font-sans leading-relaxed"
+                style={{ color: '#FFFFFF' }}
               />
 
               {/* Voice Mic Button */}
